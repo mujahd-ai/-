@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>هذه الدنيا — موشن غرافيك</title>
+<style>
+  @font-face { font-family: "Amiri"; src: url("fonts/Amiri-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Cairo"; src: url("fonts/Cairo.ttf"); font-weight: 200 1000; }
+  @font-face { font-family: "Marhey"; src: url("fonts/Marhey.ttf"); font-weight: 300 700; }
+  html, body { margin: 0; background: #222; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: 100vh; aspect-ratio: 9/16; display: block; }
+  body.render canvas { width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* ================= identity ================= */
+const W = 1080, H = 1920, DURATION = 85.7;
+const PAPER = '#EFE8DC', INK = '#1A1A1A', RUST = '#C0603A', SAND = '#D8C9B0';
+const HANDLE = 'ewn_39';
+const GROUND = 1060, CX = 540;
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/* ================= math ================= */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, s, e) => clamp((t - s) / (e - s));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const sub = (p, a, b) => clamp((p - a) / (b - a));
+const ap = (t, s, d = .6) => eo(prog(t, s, s + d));             // draw-on progress
+const vis = (t, s, e, fi = .3, fo = .3) => eio(prog(t, s, s + fi)) * (1 - eio(prog(t, e - fo, e)));
+
+let BOIL = 0;                                                    // hand-drawn "boil" seed
+function hash(a, b, c) { const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return s - Math.floor(s); }
+function jit(x, y, k = 1.8) { return [x + (hash(x, y, BOIL) - .5) * k * 2, y + (hash(y, x, BOIL + 7) - .5) * k * 2]; }
+
+/* ================= hand-drawn primitives ================= */
+function poly(pts, p = 1, o = {}) {
+  if (p <= 0 || pts.length < 2) return;
+  const { w = 5, color = INK, fill = null, close = false, k = 1.6, alpha = 1, dash = null } = o;
+  const P = pts.map(([x, y]) => jit(x, y, k));
+  if (close) P.push(P[0]);
+  let L = 0; const seg = [];
+  for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); L += d; }
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (fill && p >= 1) { ctx.fillStyle = fill; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill(); }
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+  let left = L * p;
+  for (let i = 1; i < P.length; i++) {
+    if (left >= seg[i - 1]) { ctx.lineTo(P[i][0], P[i][1]); left -= seg[i - 1]; }
+    else { const f = left / seg[i - 1]; ctx.lineTo(lerp(P[i - 1][0], P[i][0], f), lerp(P[i - 1][1], P[i][1], f)); break; }
+  }
+  ctx.stroke(); ctx.restore();
+}
+function seg(x1, y1, x2, y2, n = 6) { const a = []; for (let i = 0; i <= n; i++) a.push([lerp(x1, x2, i / n), lerp(y1, y2, i / n)]); return a; }
+function line(x1, y1, x2, y2, p = 1, o = {}) { poly(seg(x1, y1, x2, y2), p, o); }
+function arcPts(cx, cy, rx, ry, a0, a1, n = 36) { const a = []; for (let i = 0; i <= n; i++) { const t = lerp(a0, a1, i / n); a.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]); } return a; }
+function circle(cx, cy, r, p = 1, o = {}) { poly(arcPts(cx, cy, r, r, -Math.PI / 2, Math.PI * 1.5, 40), p, o); }
+function rectP(x, y, w, h) { return [...seg(x, y, x + w, y, 4), ...seg(x + w, y, x + w, y + h, 4).slice(1), ...seg(x + w, y + h, x, y + h, 4).slice(1), ...seg(x, y + h, x, y, 4).slice(1)]; }
+function rect(x, y, w, h, p = 1, o = {}) { poly(rectP(x, y, w, h), p, o); }
+function dot(x, y, r = 5, color = INK) { const [a, b] = jit(x, y, .8); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(a, b, r, 0, Math.PI * 2); ctx.fill(); }
+
+function text(str, x, y, size, o = {}) {
+  const { font = 'Cairo', weight = 800, color = INK, align = 'center', alpha = 1, scale = 1, rot = 0 } = o;
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.direction = 'rtl'; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+// label with brackets [ ] in hand font
+function label(str, x, y, size, a, color = INK) { text(`[ ${str} ]`, x, y, size, { font: 'Marhey', weight: 600, color, alpha: a, scale: lerp(.8, 1, back(clamp(a))) }); }
+
+/* ================= characters & props ================= */
+// stickman. pose angles in radians measured from straight-down; positive = outward
+function stick(x, gy, s, p, o = {}) {
+  if (p <= 0) return;
+  const { armR = .35, armL = .35, legSwing = 0, hat = null, alpha = 1, bob = 0, face = 1 } = o;
+  const y0 = gy - bob;
+  const hy = y0 - 205 * s, r = 30 * s, neck = y0 - 172 * s, hip = y0 - 85 * s, sh = y0 - 152 * s;
+  const w = Math.max(3, 6 * s);
+  const st = { w, alpha };
+  circle(x, hy, r, sub(p, 0, .3), { ...st, fill: hat === 'baby' ? null : null });
+  line(x, neck, x, hip, sub(p, .25, .45), st);
+  const lg = 32 * s;
+  line(x, hip, x - lg * Math.cos(legSwing) + Math.sin(legSwing) * 40 * s, y0, sub(p, .4, .6), st);
+  line(x, hip, x + lg * Math.cos(legSwing) - Math.sin(legSwing) * 40 * s, y0, sub(p, .45, .65), st);
+  const al = 70 * s;
+  line(x, sh, x + Math.sin(armR) * al, sh + Math.cos(armR) * al, sub(p, .6, .8), st);
+  line(x, sh, x - Math.sin(armL) * al, sh + Math.cos(armL) * al, sub(p, .65, .85), st);
+  if (p > .9) {
+    ctx.save(); ctx.globalAlpha *= alpha;
+    dot(x - 10 * s * face, hy - 2 * s, 3.6 * s + 1); dot(x + 10 * s * face, hy - 2 * s, 3.6 * s + 1);
+    ctx.restore();
+  }
+  if (hat === 'crown' && p > .85) crown(x, hy - r - 2, s, 1, alpha);
+  if (hat === 'cap' && p > .85) poly(arcPts(x, hy - r * .25, r * 1.02, r * .95, Math.PI, Math.PI * 2, 16), 1, { w, fill: SAND, close: true, alpha });
+}
+function crown(x, baseY, s, p = 1, alpha = 1, rot = 0) {
+  const w = 64 * s, h = 44 * s;
+  ctx.save(); ctx.translate(x, baseY); ctx.rotate(rot);
+  const pts = [[-w / 2, 0], [-w / 2, -h], [-w / 4, -h * .45], [0, -h * 1.05], [w / 4, -h * .45], [w / 2, -h], [w / 2, 0]];
+  poly(pts, p, { w: Math.max(3, 5 * s), fill: RUST, close: true, alpha });
+  ctx.restore();
+}
+function grave(x, gy, s, p, alpha = 1) {
+  poly(arcPts(x, gy, 130 * s, 46 * s, Math.PI, Math.PI * 2, 24), sub(p, 0, .5), { w: 5, fill: SAND, alpha });
+  const sx = x + 60 * s, top = gy - 150 * s;
+  poly([[sx - 24 * s, gy - 30 * s], [sx - 24 * s, top + 20 * s], ...arcPts(sx, top + 20 * s, 24 * s, 20 * s, Math.PI, Math.PI * 2, 10).slice(1), [sx + 24 * s, gy - 30 * s]], sub(p, .4, 1), { w: 5, alpha });
+}
+function stopwatch(x, y, r, p, handA, alpha = 1) {
+  circle(x, y, r, sub(p, 0, .6), { w: 6, alpha, fill: PAPER });
+  rect(x - 10, y - r - 26, 20, 18, sub(p, .5, .8), { w: 5, alpha });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; if (p > .6) line(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8, x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, 1, { w: 4, alpha }); }
+  if (p > .7) {
+    // elapsed wedge
+    ctx.save(); ctx.globalAlpha = alpha * .9; ctx.fillStyle = RUST;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r * .7, -Math.PI / 2, -Math.PI / 2 + handA); ctx.closePath(); ctx.fill(); ctx.restore();
+    line(x, y, x + Math.cos(handA - Math.PI / 2) * r * .75, y + Math.sin(handA - Math.PI / 2) * r * .75, 1, { w: 6, alpha });
+    dot(x, y, 7);
+  }
+}
+function xMark(x, y, s, p, color = RUST) { line(x - s, y - s, x + s, y + s, sub(p, 0, .5), { w: 12, color }); line(x + s, y - s, x - s, y + s, sub(p, .5, 1), { w: 12, color }); }
+function check(x, y, s, p, color = RUST) { poly([[x - s, y], [x - s * .3, y + s * .7], [x + s, y - s * .8]], p, { w: 10, color }); }
+function arrow(x1, y1, x2, y2, p, o = {}) {
+  line(x1, y1, x2, y2, sub(p, 0, .7), o);
+  if (p > .7) { const a = Math.atan2(y2 - y1, x2 - x1), h = o.head || 34; const q = sub(p, .7, 1);
+    line(x2, y2, x2 - Math.cos(a - .5) * h, y2 - Math.sin(a - .5) * h, q, o); line(x2, y2, x2 - Math.cos(a + .5) * h, y2 - Math.sin(a + .5) * h, q, o); }
+}
+function octagon(x, y, r, p, rot = 0) {
+  const pts = []; for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4 + rot; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  poly(pts, p, { w: 7, fill: RUST, close: true });
+}
+function flame(x, by, s, t, i, p) {
+  const f = 1 + .12 * Math.sin(t * 9 + i * 2), sw = Math.sin(t * 6 + i) * 10 * s;
+  const h = 170 * s * f * p, w = 55 * s;
+  const pts = [[x - w, by], ...arcPts(x, by - h * .35, w, h * .35, Math.PI, Math.PI * 1.45, 6).slice(1), [x + sw, by - h], ...arcPts(x, by - h * .35, w, h * .35, Math.PI * 1.55, Math.PI * 2, 6), [x + w, by]];
+  poly(pts, 1, { w: 5, fill: RUST, close: true });
+  const ih = h * .5;
+  poly([[x - w * .45, by], [x + sw * .5, by - ih], [x + w * .45, by]], 1, { w: 4, fill: PAPER, close: true });
+}
+function palace(x, gy, s, p) {
+  const w = 280 * s, h = 190 * s;
+  rect(x - w / 2, gy - h, w, h, sub(p, 0, .35), { w: 5, fill: PAPER });
+  poly(arcPts(x, gy - h, 80 * s, 95 * s, Math.PI, Math.PI * 2, 20), sub(p, .3, .55), { w: 5, fill: SAND });
+  line(x, gy - h - 95 * s, x, gy - h - 135 * s, sub(p, .5, .6), { w: 4 });
+  [-1, 1].forEach((d, i) => {
+    const tx = x + d * (w / 2 + 22 * s);
+    rect(tx - 22 * s, gy - h - 70 * s, 44 * s, h + 70 * s, sub(p, .5 + i * .1, .75 + i * .1), { w: 5, fill: PAPER });
+    poly(arcPts(tx, gy - h - 70 * s, 22 * s, 40 * s, Math.PI, Math.PI * 2, 10), sub(p, .7, .9), { w: 4, fill: RUST });
+  });
+  for (let i = -1; i <= 1; i++) poly([[x + i * 70 * s - 22 * s, gy], ...arcPts(x + i * 70 * s, gy - 90 * s, 22 * s, 26 * s, Math.PI, Math.PI * 2, 8), [x + i * 70 * s + 22 * s, gy]], sub(p, .8, 1), { w: 4 });
+}
+function waves(x, y, w, t, p, rows = 3) {
+  for (let r = 0; r < rows; r++) {
+    const pts = []; for (let i = 0; i <= 30; i++) { const xx = x - w / 2 + w * i / 30; pts.push([xx, y + r * 26 + Math.sin(i * .9 + t * 3 + r) * 7]); }
+    poly(pts, sub(p, r * .15, .6 + r * .15), { w: 4 });
+  }
+}
+function door(x, gy, w, h, p, o = {}) {
+  poly([[x - w / 2, gy], [x - w / 2, gy - h + w / 2], ...arcPts(x, gy - h + w / 2, w / 2, w / 2, Math.PI, Math.PI * 2, 14).slice(1), [x + w / 2, gy]], p, { w: 6, fill: o.fill || null, close: false });
+}
+function rays(x, y, r1, r2, n, p, t, color = RUST) {
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * .3; line(x + Math.cos(a) * r1, y + Math.sin(a) * r1, x + Math.cos(a) * r2, y + Math.sin(a) * r2, sub(p, i / n * .5, .5 + i / n * .5), { w: 5, color }); }
+}
+function sun(x, y, r, p, t) { circle(x, y, r, p, { w: 5, fill: RUST }); rays(x, y, r * 1.35, r * 1.8, 10, p, t, INK); }
+function moon(x, y, r, p) {
+  poly([...arcPts(x, y, r, r, -Math.PI * .65, Math.PI * .65, 20), ...arcPts(x + r * .55, y, r * .8, r * .9, Math.PI * .6, -Math.PI * .6, 20)], p, { w: 5, fill: SAND, close: true });
+}
+function card(x, y, w, h, p, o = {}) { rect(x - w / 2, y - h / 2, w, h, p, { w: o.w || 5, dash: o.dash, fill: o.fill, alpha: o.alpha ?? 1 }); }
+function tape(x, y, w, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = 'rgba(216,201,176,.85)'; ctx.fillRect(-w / 2, -18, w, 36); ctx.restore(); }
+
+/* ================= paper ================= */
+const noise = document.createElement('canvas'); noise.width = 270; noise.height = 480;
+(() => { const n = noise.getContext('2d'); const d = n.createImageData(270, 480); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + Math.random() * 135; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 16; } n.putImageData(d, 0, 0); })();
+function paper(t) {
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(noise, 0, 0, W, H); ctx.restore();
+  ctx.strokeStyle = 'rgba(26,26,26,.07)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 45) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 45) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+  ctx.stroke();
+  // soft vignette
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75);
+  v.addColorStop(0, 'rgba(120,90,50,0)'); v.addColorStop(1, 'rgba(120,90,50,.18)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+/* ================= captions ================= */
+// *word* = key word (rust + underline)
+const CAPS = [
+  [0.5, 'هذه *الدنيا*'], [2.7, 'وصفها وقد'], [4.7, 'أحسنَ *وصفها*'], [5.9, '*أبو العتاهية*'], [7.4, 'في *٦* أبيات'], [9.0, 'فقال رحمه الله'],
+  [11.0, 'نأتي إلى'], [11.9, 'الدنيا ونحن'], [13.2, '*سواسية*'], [15.2, 'طفلُ الملوكِ'], [16.4, 'هنا *كطفلِ*'], [17.4, 'الحاشية'],
+  [19.0, 'ونغادرُ الدنيا'], [20.7, 'ونحن كما ترى'], [22.4, '*متشابهون* على'], [24.2, 'قبورٍ حافية'],
+  [26.2, '*أعمالُنا* تُعلي'], [27.7, 'وتخفضُ شأننا'], [29.7, 'وحسابُنا *بالحق*'], [31.4, 'يومَ *الغاشية*'],
+  [33.2, 'حورٌ'], [34.4, 'وأنهارٌ *قصورٌ*'], [35.9, 'عالية'], [36.9, 'وجهنّمُ تُصلى'], [38.9, 'ونارٌ *حامية*'],
+  [40.7, '*فاختر* لنفسك'], [42.2, 'ما تحبُّ'], [42.7, 'وتبتغي'], [44.2, 'ما دامَ'], [44.9, '*يومُك* والليالي'], [46.4, 'باقية'],
+  [47.7, 'غدًا *مصيرُك*'], [49.0, 'لا تراجعَ بعده'], [50.9, 'إمّا'], [51.9, '*جنانُ* الخلد'], [53.4, 'وإمّا *الهاوية*'],
+  [55.2, '*البِدارَ* البِدار'], [57.9, 'والنجا *النجاة*'],
+  [60.7, 'فإنّ *الثَّواء*'], [61.9, 'في هذه'], [62.7, 'الدنيا *قليل*'], [64.4, 'وما بعده'], [65.4, 'واللهِ إلا'], [66.4, '*الرحيل*'],
+  [67.6, 'ومن لم'], [68.2, 'ينفعه *حاضرُه*'], [69.7, 'عبادَ الله'], [71.0, 'فعازبُه عنه'], [72.7, '*أعوز*'], [74.0, 'وغائبُه عنه'], [75.5, '*أعجز*'],
+  [77.0, null]
+];
+function captions(t) {
+  let i = -1; for (let k = 0; k < CAPS.length; k++) if (t >= CAPS[k][0]) i = k;
+  if (i < 0 || !CAPS[i][1]) return;
+  const end = CAPS[i + 1] ? CAPS[i + 1][0] : DURATION;
+  const a = eo(prog(t, CAPS[i][0], CAPS[i][0] + .18)) * (1 - prog(t, end - .08, end));
+  const words = CAPS[i][1].split(' ');
+  const size = 76, y = 1380;
+  ctx.save();
+  ctx.font = `900 ${size}px Cairo`; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  const sp = size * .3; const ws = words.map(w => ctx.measureText(w.replace(/\*/g, '')).width);
+  const tot = ws.reduce((a, b) => a + b, 0) + sp * (words.length - 1);
+  const sc = lerp(.86, 1, back(a)); ctx.translate(CX, y); ctx.scale(sc, sc); ctx.translate(-CX, -y);
+  ctx.globalAlpha = a;
+  let x = CX + tot / 2;
+  words.forEach((w, k) => {
+    const key = w.includes('*'); const s = w.replace(/\*/g, '');
+    ctx.fillStyle = key ? RUST : INK; ctx.fillText(s, x, y);
+    if (key) { const u = eo(prog(t, CAPS[i][0] + .1, CAPS[i][0] + .45)); poly(seg(x, y + 52, x - ws[k] * u, y + 52 + 4, 8), 1, { w: 7, color: RUST }); }
+    x -= ws[k] + sp;
+  });
+  ctx.restore();
+}
+
+/* ================= header: watermark, titles, progress ================= */
+function watermark() { text(HANDLE, CX, 118, 30, { font: 'Cairo', weight: 700, color: INK, alpha: .55 }); }
+function title(str, t, s, e) { const a = vis(t, s, e, .35, .3); if (a <= 0) return; text(str, CX, 300, 46, { font: 'Marhey', weight: 700, color: RUST, alpha: a, scale: lerp(.8, 1, back(a)) }); poly(seg(CX - 120 * a, 335, CX + 120 * a, 333, 6), 1, { w: 4, color: RUST, alpha: a }); }
+
+const BAYT = [[11, 19], [19, 26.2], [26.2, 33.2], [33.2, 40.7], [40.7, 47.7], [47.7, 55.2]];
+// six dotted cards: born in intro, fly up and become the progress bar
+function sixCards(t) {
+  if (t < 7.4 || t > 56) return;
+  const out = 1 - eio(prog(t, 55.2, 55.8));
+  const fly = eio(prog(t, 10.3, 11.1));
+  for (let i = 0; i < 6; i++) {
+    const p = ap(t, 7.5 + i * .22, .45);
+    if (p <= 0) continue;
+    // position i=0 is rightmost (RTL)
+    const x0 = CX + (2.5 - i) * 112, y0 = 1170, x1 = CX + (2.5 - i) * 96, y1 = 205;
+    const x = lerp(x0, x1, fly), y = lerp(y0, y1, fly), w = lerp(84, 70, fly), h = lerp(104, 70, fly);
+    const cur = t >= BAYT[i][0] && t < BAYT[i][1], done = t >= BAYT[i][1];
+    const fill = cur ? RUST : done ? SAND : null;
+    ctx.save(); ctx.globalAlpha = out;
+    const pop = cur ? 1 + .12 * Math.max(0, 1 - (t - BAYT[i][0]) * 3) : 1;
+    ctx.translate(x, y); ctx.scale(pop, pop); ctx.translate(-x, -y);
+    card(x, y, w, h, p, { dash: fill ? null : [10, 9], fill, w: 4 });
+    text(AR(i + 1), x, y + 3, lerp(48, 40, fly), { color: cur ? PAPER : INK, alpha: p * (fly > 0 || t > 7.6 + i * .22 ? 1 : 0), weight: 900 });
+    ctx.restore();
+  }
+}
+
+/* ================= scenes ================= */
+function groundLine(t, a) { if (a <= 0) return; poly(seg(110, GROUND, 970, GROUND, 18), 1, { w: 5, alpha: a }); }
+
+function sIntro(t) {
+  const a = 1 - eio(prog(t, 10.2, 10.8));
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  // sheikh card (video is composited into the inner square at 260,400 560x560)
+  const p = ap(t, 0, .7);
+  rect(240, 380, 600, 600, p, { w: 6, fill: p >= 1 ? '#E4DBCB' : null });
+  tape(265, 392, 150, -.5); tape(815, 392, 150, .5);
+  // name tag
+  const n = ap(t, 5.9, .5);
+  if (n > 0) label('أبو العتاهية', CX, 1040, 50, n, RUST);
+  ctx.restore();
+  title('وصفٌ في ٦ أبيات', t, 7.4, 10.4);
+}
+
+function sBayt1(t) { // نأتي إلى الدنيا ونحن سواسية — طفل الملوك هنا كطفل الحاشية
+  const a = vis(t, 11, 19, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  // the door of life
+  const d = ap(t, 11, .9);
+  poly([[190, GROUND], [190, 640], ...arcPts(CX, 640, 350, 190, Math.PI, Math.PI * 2, 30).slice(1), [890, GROUND]], d, { w: 6 });
+  if (d > .8) text('الدنيا', CX, 520, 54, { font: 'Marhey', weight: 700, alpha: sub(d, .8, 1) });
+  groundLine(t, 1);
+  const s = .8;
+  const bob = i => Math.abs(Math.sin(t * 4 + i)) * 6;
+  stick(700, GROUND, s, ap(t, 11.5, .7), { armR: .9, armL: .5, bob: bob(0), hat: t > 15.2 ? 'crown' : null });
+  stick(380, GROUND, s, ap(t, 11.9, .7), { armR: .5, armL: .9, bob: bob(1) });
+  // equals sign
+  const e = ap(t, 13.2, .5);
+  line(505, 920, 575, 918, sub(e, 0, .5), { w: 9, color: RUST }); line(505, 950, 575, 948, sub(e, .5, 1), { w: 9, color: RUST });
+  if (t > 15.2) label('طفلُ الملوك', 700, 1125, 40, ap(t, 15.3, .4));
+  if (t > 17.4) label('طفلُ الحاشية', 380, 1120, 40, ap(t, 17.4, .4));
+  // crown drop-in
+  ctx.restore();
+}
+
+function sBayt2(t) { // ونغادر الدنيا ونحن كما ترى — متشابهون على قبور حافية
+  const a = vis(t, 19, 26.2, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  groundLine(t, 1);
+  const walkA = 1 - eio(prog(t, 22.0, 22.6));
+  if (walkA > 0) {
+    const m = prog(t, 19, 22.4);
+    const sw = Math.sin(t * 7) * .5;
+    ctx.save(); ctx.globalAlpha *= walkA;
+    stick(lerp(820, 640, m), GROUND, .85, ap(t, 19.1, .6), { hat: 'crown', legSwing: sw, armR: .2 + sw * .4, armL: .2 - sw * .4 });
+    stick(lerp(520, 340, m), GROUND, .85, ap(t, 19.4, .6), { legSwing: -sw, armR: .2 - sw * .4, armL: .2 + sw * .4 });
+    arrow(300, 760, 160, 760, ap(t, 20.7, .6), { w: 6, color: RUST });
+    ctx.restore();
+  }
+  const g = ap(t, 22.4, .9);
+  if (g > 0) {
+    grave(690, GROUND, 1, g); grave(360, GROUND, 1, ap(t, 22.7, .9));
+    // crown falls and lies on the ground
+    const f = prog(t, 23.2, 24.0), yy = lerp(500, GROUND - 6, eio(f)) - (f >= 1 ? 0 : 0);
+    if (t > 23.2) crown(540, yy, .9, 1, 1, lerp(0, .5, f));
+    if (t > 24.2) label('متشابهون', CX, 1130, 46, ap(t, 24.2, .4), RUST);
+  }
+  ctx.restore();
+}
+
+function sBayt3(t) { // أعمالنا تعلي وتخفض شأننا — وحسابنا بالحق يوم الغاشية
+  const a = vis(t, 26.2, 33.2, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  const p = ap(t, 26.2, 1);
+  const top = 560;
+  line(CX, GROUND, CX, top, sub(p, 0, .3), { w: 8 });
+  poly([[CX - 110, GROUND], [CX, GROUND - 40], [CX + 110, GROUND]], sub(p, 0, .3), { w: 7, fill: SAND });
+  let ang = 0;
+  ang = lerp(0, -.22, eio(prog(t, 26.6, 27.4)));
+  ang = lerp(ang, .22, eio(prog(t, 27.7, 28.6)));
+  ang = lerp(ang, 0, eio(prog(t, 29.7, 30.6)));
+  ang += Math.sin(t * 3) * .015;
+  const L = 330;
+  const ex = Math.cos(ang) * L, ey = Math.sin(ang) * L;
+  line(CX - ex, top - ey, CX + ex, top + ey, sub(p, .3, .6), { w: 8 });
+  circle(CX, top, 16, sub(p, .3, .5), { w: 6, fill: RUST });
+  [[CX + ex, top + ey, 'حسنات'], [CX - ex, top - ey, 'سيئات']].forEach(([px, py, lbl], i) => {
+    const q = sub(p, .55 + i * .1, .9 + i * .1);
+    line(px, py, px - 70, py + 200, q, { w: 4 }); line(px, py, px + 70, py + 200, q, { w: 4 });
+    poly(arcPts(px, py + 200, 100, 40, 0, Math.PI, 16), q, { w: 6, fill: SAND });
+    if (q >= 1) text(lbl, px, py + 285, 38, { font: 'Marhey', weight: 600 });
+  });
+  // up / down arrows
+  arrow(860, 820, 860, 640, ap(t, 26.4, .5), { w: 7, color: RUST });
+  arrow(220, 640, 220, 820, ap(t, 27.8, .5), { w: 7, color: RUST });
+  if (t > 29.7) label('بالحق', CX, 470, 46, ap(t, 29.8, .4), RUST);
+  ctx.restore();
+  title('[الغاشية] = يوم القيامة', t, 31.4, 33.2);
+}
+
+function sBayt4(t) { // حور وأنهار قصور عالية — وجهنم تصلى ونار حامية
+  const a = vis(t, 33.2, 40.7, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  line(CX, 470, CX, 1150, ap(t, 33.2, .6), { w: 4, dash: [16, 14] });
+  // right: Jannah
+  palace(790, 930, .9, ap(t, 33.4, 2.4));
+  waves(790, 990, 380, t, ap(t, 34.4, .9));
+  if (t > 35.9) label('عالية', 790, 560, 40, ap(t, 35.9, .4));
+  text('الجنّة', 790, 1130, 52, { font: 'Marhey', weight: 700, color: RUST, alpha: ap(t, 33.5, .5) });
+  // left: Fire
+  const f = ap(t, 36.9, .8);
+  if (f > 0) {
+    [[230, .8], [300, 1.1], [380, .9], [450, .7]].forEach(([x, s], i) => flame(x, 1060, s, t, i, f));
+    poly(seg(160, 1062, 500, 1062, 8), f, { w: 6 });
+    text('النار', 300, 1130, 52, { font: 'Marhey', weight: 700, color: RUST, alpha: f });
+    if (t > 38.9) label('حامية', 300, 650, 40, ap(t, 38.9, .4));
+  }
+  ctx.restore();
+}
+
+function sBayt5(t) { // فاختر لنفسك ما تحب وتبتغي — ما دام يومك والليالي باقية
+  const a = vis(t, 40.7, 47.7, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  const r = ap(t, 40.7, .9);
+  // fork road
+  line(470, GROUND + 40, 290, 600, r, { w: 6 }); line(610, GROUND + 40, 790, 600, r, { w: 6 });
+  poly([[CX - 20, 860], [CX, 760], [CX + 20, 860]], r, { w: 6 });
+  line(400, 600, 470, 760, r, { w: 4, dash: [14, 12] }); line(680, 600, 610, 760, r, { w: 4, dash: [14, 12] });
+  // sign post
+  const s = ap(t, 41.0, .7);
+  line(CX, 760, CX, 540, s, { w: 7 });
+  poly([[CX + 8, 560], [CX + 200, 560], [CX + 240, 595], [CX + 200, 630], [CX + 8, 630]], s, { w: 5, fill: SAND, close: true });
+  poly([[CX - 8, 650], [CX - 200, 650], [CX - 240, 685], [CX - 200, 720], [CX - 8, 720]], s, { w: 5, fill: PAPER, close: true });
+  if (s >= 1) { text('طاعة', CX + 115, 597, 40, { font: 'Marhey', weight: 700, color: RUST }); text('هوى', CX - 115, 687, 40, { font: 'Marhey', weight: 700 }); }
+  // chooser
+  const pt = t > 42.2 ? eio(prog(t, 42.2, 42.7)) : 0;
+  stick(CX, GROUND, .85, ap(t, 41.2, .7), { armR: lerp(.3, 2.1, pt), armL: .3 });
+  if (t > 41.6 && t < 42.3) text('؟', CX + 70, 800, 70, { weight: 900, color: RUST, alpha: vis(t, 41.6, 42.3, .15, .15) });
+  // days & nights passing
+  if (t > 44.2) {
+    const k = ap(t, 44.2, .5);
+    stopwatch(200, 480, 70, k, ((t - 44.2) * 2.2) % (Math.PI * 2));
+    const ph = Math.floor((t - 44.9) * 2.5) % 2;
+    if (t > 44.9) { ph ? moon(880, 480, 52, 1) : sun(880, 480, 46, 1, t); }
+    if (t > 46.4) label('باقية… الآن', CX, 440, 44, ap(t, 46.4, .4), RUST);
+  }
+  ctx.restore();
+}
+
+function sBayt6(t) { // غدًا مصيرك لا تراجع بعده — إما جنان الخلد وإما الهاوية
+  const a = vis(t, 47.7, 55.2, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  groundLine(t, 1);
+  const A = 1 - eio(prog(t, 50.6, 51.0));
+  if (A > 0) {
+    ctx.save(); ctx.globalAlpha *= A;
+    // calendar "غدًا"
+    const c = ap(t, 47.7, .6);
+    rect(390, 520, 300, 260, c, { w: 6, fill: PAPER });
+    if (c > .5) { ctx.fillStyle = RUST; const [x, y] = jit(392, 522, .6); ctx.fillRect(x, y, 296, 70); }
+    [450, 630].forEach(x => line(x, 500, x, 545, c, { w: 7 }));
+    if (c >= 1) text('غدًا', CX, 690, 78, { weight: 900 });
+    // one way: forward arrow + crossed back arrow
+    arrow(760, 930, 320, 930, ap(t, 49.0, .6), { w: 9, head: 44 });
+    arrow(420, 1010, 660, 1010, ap(t, 49.4, .4), { w: 6, dash: [14, 12], head: 30 });
+    if (t > 49.7) xMark(540, 1010, 40, ap(t, 49.7, .4));
+    ctx.restore();
+  }
+  if (t > 50.9) {
+    // right: gardens of eternity — door with light
+    const d = ap(t, 51.9, .7);
+    rays(760, 760, 150, 215, 14, d, t);
+    door(760, GROUND, 190, 360, d, { fill: d >= 1 ? PAPER : null });
+    text('جنانُ الخلد', 760, 1160, 44, { font: 'Marhey', weight: 700, color: RUST, alpha: d });
+    // left: the abyss
+    const h = ap(t, 53.4, .7);
+    poly(arcPts(300, GROUND + 4, 170, 50, 0, Math.PI * 2, 30), h, { w: 6, fill: INK });
+    arrow(300, 820, 300, 990, h, { w: 7, color: RUST });
+    text('الهاوية', 300, 1160, 44, { font: 'Marhey', weight: 700, alpha: h });
+    stick(CX, GROUND, .6, ap(t, 50.9, .6), { armR: 1.3, armL: 1.3 });
+  }
+  ctx.restore();
+}
+
+function sRun(t) { // البدار البدار — والنجا النجاة
+  const a = vis(t, 55.2, 60.7, .2, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  // stop sign slam
+  const s = prog(t, 55.2, 55.6), shrink = eio(prog(t, 56.1, 56.6));
+  const sx = lerp(CX, 900, shrink), sy = lerp(700, 470, shrink), sr = lerp(200, 70, shrink) * back(s);
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(t * 20) * .04 * (1 - prog(t, 55.4, 56))); ctx.translate(-sx, -sy);
+  octagon(sx, sy, sr, 1);
+  text('قف', sx, sy + 4, sr * .62, { color: PAPER, weight: 900 });
+  ctx.restore();
+  if (t > 56.2) {
+    groundLine(t, 1);
+    const m = eio(prog(t, 56.3, 60.4));
+    const x = lerp(900, 290, m), sw = Math.sin(t * 16) * .8;
+    for (let i = 0; i < 3; i++) line(x + 60 + i * 15, 860 + i * 45, x + 150 + i * 15, 860 + i * 45, 1, { w: 5, color: RUST });
+    stick(x, GROUND, .8, ap(t, 56.2, .4), { legSwing: sw, armR: 1 + sw * .6, armL: 1 - sw * .6, bob: Math.abs(sw) * 10 });
+    if (t > 57.9) {
+      const d = ap(t, 57.9, .6);
+      door(170, GROUND, 150, 300, d, { fill: d >= 1 ? SAND : null });
+      text('النجاة', 170, 680, 44, { font: 'Marhey', weight: 700, color: RUST, alpha: d });
+    }
+  }
+  ctx.restore();
+}
+
+function sThawa(t) { // فإن الثواء في هذه الدنيا قليل — وما بعده والله إلا الرحيل
+  const a = vis(t, 60.7, 67.6, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  groundLine(t, 1);
+  const A = 1 - eio(prog(t, 64.2, 64.7));
+  if (A > 0) {
+    ctx.save(); ctx.globalAlpha *= A;
+    // tent (a short stay)
+    const p = ap(t, 60.8, 1);
+    poly([[540, GROUND], [720, 760], [900, GROUND]], p, { w: 6, fill: SAND, close: true });
+    poly([[680, GROUND], [720, 900], [760, GROUND]], sub(p, .6, 1), { w: 5, fill: INK, close: true });
+    line(720, 760, 720, 720, sub(p, .8, 1), { w: 5 }); poly([[720, 720], [770, 735], [720, 750]], sub(p, .9, 1), { w: 4, fill: RUST, close: true });
+    stopwatch(300, 880, 120, ap(t, 61.9, .6), Math.min(Math.PI * 1.9, (t - 62) * 2.6 > 0 ? (t - 62) * 2.6 : 0));
+    if (t > 62.7) { text('قليل', 300, 680, 70, { font: 'Marhey', weight: 700, color: RUST, alpha: ap(t, 62.7, .3), rot: -.12, scale: back(ap(t, 62.7, .4)) }); }
+    ctx.restore();
+  }
+  title('[الثَّواء] = الإقامة', t, 60.7, 64.3);
+  if (t > 64.4) {
+    // the traveller departs
+    const m = prog(t, 64.5, 67.5), x = lerp(880, 470, m), sw = Math.sin(t * 8) * .5;
+    for (let i = 1; i < 9; i++) { const fx = x + i * 60; if (fx < 900) dot(fx, GROUND - 10 + (i % 2) * 8, 7, `rgba(26,26,26,${.5 - i * .05})`); }
+    stick(x, GROUND, .85, ap(t, 64.5, .5), { legSwing: sw, armR: 2.6, armL: .2 + sw * .4 });
+    // bindle
+    const hx = x + Math.sin(2.6) * 60, hy = GROUND - 152 * .85 + Math.cos(2.6) * 60;
+    line(hx, hy, hx + 70, hy - 70, 1, { w: 5 }); circle(hx + 80, hy - 85, 26, 1, { w: 5, fill: SAND });
+    if (t > 66.4) {
+      const r = ap(t, 66.4, .5);
+      line(330, GROUND, 330, 760, r, { w: 7 });
+      poly([[320, 770], [150, 770], [110, 810], [150, 850], [320, 850]], r, { w: 5, fill: RUST, close: true });
+      text('الرحيل', 225, 812, 44, { font: 'Marhey', weight: 700, color: PAPER, alpha: r });
+    }
+  }
+  ctx.restore();
+}
+
+function sHadir(t) { // ومن لم ينفعه حاضره فعازبه عنه أعوز وغائبه عنه أعجز
+  const a = vis(t, 67.6, 76.9, .3, .35); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  // right: what is in your hands now
+  const c = ap(t, 67.8, .7);
+  card(740, 800, 360, 470, c, { w: 7, fill: c >= 1 ? '#F6F1E8' : null });
+  stick(740, 960, .75, ap(t, 68.2, .6), { armR: 1.6, armL: 1.6 });
+  dot(740 + Math.sin(1.6) * 52, 960 - 152 * .75 + 4, 13, RUST); dot(740 - Math.sin(1.6) * 52, 960 - 152 * .75 + 4, 13, RUST);
+  label('حاضرُك', 740, 520, 44, ap(t, 68.4, .4), RUST);
+  if (t > 69.7) rays(740, 800, 250, 290, 16, ap(t, 69.7, .6), t * .2);
+  // left: what is far away
+  const f = ap(t, 71.0, .6);
+  card(280, 800, 260, 340, f, { w: 5, dash: [14, 12], alpha: .55 });
+  if (f >= 1) text('؟', 280, 800, 110, { weight: 900, alpha: .35 });
+  label('البعيد', 280, 590, 40, f);
+  if (t > 72.7) xMark(280, 800, 80, ap(t, 72.7, .4));
+  if (t > 75.5) text('أعجز', 280, 1020, 58, { font: 'Marhey', weight: 700, color: RUST, rot: -.1, alpha: ap(t, 75.5, .3), scale: back(ap(t, 75.5, .4)) });
+  else if (t > 72.7) text('أعوز', 280, 1020, 58, { font: 'Marhey', weight: 700, color: RUST, rot: -.1, alpha: ap(t, 72.7, .3), scale: back(ap(t, 72.7, .4)) });
+  ctx.restore();
+  title('اغتنم ما بين يديك', t, 69.7, 76.9);
+}
+
+// Al-Munafiqun 63:11 — text from the Uthmani mushaf
+const AYAH = [
+  [['وَلَن', 77.0], ['يُؤَخِّرَ', 77.4], ['ٱللَّهُ', 78.0], ['نَفۡسًا', 78.5]],
+  [['إِذَا', 79.0], ['جَآءَ', 79.6], ['أَجَلُهَاۚ', 80.5]],
+  [['وَٱللَّهُ', 82.2], ['خَبِيرُۢ', 82.8], ['بِمَا', 83.4], ['تَعۡمَلُونَ', 83.9]],
+];
+function sAyah(t) {
+  const a = vis(t, 77, 85.0, .4, .5); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  title('﴿ آية ﴾', t, 77, 85.0);
+  // hourglass — sand runs out at "أجلها"
+  const hx = CX, hy = 600, hp = ap(t, 77, .8);
+  line(hx - 110, hy - 170, hx + 110, hy - 170, hp, { w: 8 }); line(hx - 110, hy + 170, hx + 110, hy + 170, hp, { w: 8 });
+  poly([[hx - 90, hy - 165], [hx - 12, hy], [hx - 90, hy + 165]], hp, { w: 6 }); poly([[hx + 90, hy - 165], [hx + 12, hy], [hx + 90, hy + 165]], hp, { w: 6 });
+  if (hp >= 1) {
+    const s = clamp(prog(t, 77.5, 80.5));
+    const topH = 130 * (1 - s), botH = 130 * s;
+    ctx.fillStyle = RUST;
+    if (topH > 2) { ctx.beginPath(); const w = 78 * (topH / 150) + 8; ctx.moveTo(hx - w, hy - topH); ctx.lineTo(hx + w, hy - topH); ctx.lineTo(hx, hy - 4); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(hx - 82, hy + 162); ctx.lineTo(hx + 82, hy + 162); ctx.lineTo(hx + 82 - botH * .5, hy + 162 - botH); ctx.lineTo(hx - 82 + botH * .5, hy + 162 - botH); ctx.fill();
+    if (s < 1) { ctx.fillRect(hx - 3, hy, 6, 160 - botH); }
+    else { const k = ap(t, 80.5, .3); if (k > 0) text('انتهى الوقت', hx + 250, hy, 42, { font: 'Marhey', weight: 700, color: RUST, alpha: k * (1 - prog(t, 82, 82.5)) }); }
+  }
+  // the verse, word by word
+  ctx.font = '700 92px Amiri'; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  AYAH.forEach((ln, li) => {
+    const y = 960 + li * 150;
+    const ws = ln.map(([w]) => ctx.measureText(w).width), sp = 26;
+    const tot = ws.reduce((x, y) => x + y, 0) + sp * (ln.length - 1);
+    let x = CX + tot / 2;
+    ln.forEach(([w, s], k) => {
+      const q = eo(prog(t, s, s + .45));
+      if (q > 0) { ctx.save(); ctx.globalAlpha = a * q; ctx.fillStyle = (w.startsWith('أَجَل') ? RUST : INK); ctx.fillText(w, x, y + (1 - q) * 30); ctx.restore(); }
+      x -= ws[k] + sp;
+    });
+  });
+  const r = ap(t, 84.0, .4);
+  text('[ المنافقون: ١١ ]', CX, 1400, 42, { font: 'Marhey', weight: 600, color: RUST, alpha: r });
+  ctx.restore();
+}
+
+function endCard(t) {
+  const a = eio(prog(t, 84.9, 85.4)); if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1; ctx.save(); ctx.globalAlpha = a; ctx.drawImage(noise, 0, 0, W, H); ctx.restore();
+  ctx.globalAlpha = a;
+  text('والبقية… في عملك', CX, 820, 64, { font: 'Marhey', weight: 700, color: RUST });
+  text(HANDLE, CX, 940, 58, { weight: 900 });
+  ctx.restore();
+}
+
+/* ================= render ================= */
+function render(t) {
+  BOIL = Math.floor(t * 8);
+  ctx.setLineDash([]);
+  paper(t);
+  watermark();
+  sIntro(t);
+  sixCards(t);
+  sBayt1(t); sBayt2(t); sBayt3(t); sBayt4(t); sBayt5(t); sBayt6(t);
+  sRun(t); sThawa(t); sHadir(t); sAyah(t);
+  captions(t);
+  endCard(t);
+  // fade from paper at start
+  const f = 1 - prog(t, 0, .35);
+  if (f > 0) { ctx.fillStyle = `rgba(239,232,220,${f})`; ctx.fillRect(0, 0, W, H); }
+}
+
+window.render = render; window.DURATION = DURATION;
+window.ready = Promise.all([document.fonts.load('700 80px Amiri'), document.fonts.load('900 80px Cairo'), document.fonts.load('700 80px Marhey')]).then(() => document.fonts.ready);
+if (!location.search.includes('render')) {
+  window.ready.then(() => { const a = new Audio('audio.m4a'); a.play().catch(() => {}); const t0 = performance.now();
+    (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); });
+} else document.body.classList.add('render');
+</script>
+</body>
+</html>
