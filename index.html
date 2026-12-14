@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>فإن مع العسر يسرا — موشن غرافيك</title>
+<style>
+  @font-face { font-family: "Amiri"; src: url("fonts/Amiri-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Amiri"; src: url("fonts/Amiri-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Ruqaa"; src: url("fonts/ArefRuqaa-Regular.ttf"); }
+  html, body { margin: 0; background: #000; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: 100vh; aspect-ratio: 9 / 16; display: block; }
+  /* render mode: exact pixel size */
+  body.render canvas { height: 1920px; width: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920, DURATION = 26;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/* ---------- helpers ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, s, e) => clamp((t - s) / (e - s));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lerp = (a, b, x) => a + (b - a) * x;
+// fade in over [s,s+fi], hold, fade out over [e-fo,e]
+const window_ = (t, s, e, fi = .8, fo = .8) => easeInOut(prog(t, s, s + fi)) * (1 - easeInOut(prog(t, e - fo, e)));
+
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const R = rng(42);
+const PARTICLES = Array.from({ length: 90 }, () => ({
+  x: R() * W, y: R() * H, r: .8 + R() * 2.8, sp: 12 + R() * 40,
+  ph: R() * Math.PI * 2, drift: 10 + R() * 30, a: .25 + R() * .6
+}));
+
+const GOLD = '#e9c46a';
+
+/* ---------- background layers ---------- */
+function background(t) {
+  const g = ctx.createRadialGradient(W / 2, H * .45, 50, W / 2, H * .45, H * .8);
+  g.addColorStop(0, '#0f4a45');
+  g.addColorStop(.45, '#082a30');
+  g.addColorStop(1, '#020a10');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // soft light beam from the top
+  const beamA = .10 + .04 * Math.sin(t * .8);
+  const bg = ctx.createLinearGradient(0, 0, 0, H * .75);
+  bg.addColorStop(0, `rgba(255,230,160,${beamA * 2})`);
+  bg.addColorStop(1, 'rgba(255,230,160,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 90, 0); ctx.lineTo(W / 2 + 90, 0);
+  ctx.lineTo(W / 2 + 520, H * .75); ctx.lineTo(W / 2 - 520, H * .75);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function starPath(cx, cy, r, points = 8, inner = .414) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = (i * Math.PI) / points - Math.PI / 2;
+    const rr = i % 2 ? r * inner : r;
+    ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+}
+
+// tiled girih-like pattern of 8-point stars, slowly rotating
+function pattern(t, alpha) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(t * .012);
+  const s = 1 + .03 * Math.sin(t * .3);
+  ctx.scale(s, s);
+  ctx.strokeStyle = `rgba(233,196,106,${.09 * alpha})`;
+  ctx.lineWidth = 1.6;
+  const step = 180;
+  for (let x = -1400; x <= 1400; x += step) {
+    for (let y = -1400; y <= 1400; y += step) {
+      starPath(x, y, 80, 8, .62); ctx.stroke();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 8);
+      ctx.strokeRect(-36, -36, 72, 72);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  // vignette to fade pattern at edges
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75);
+  v.addColorStop(0, 'rgba(2,10,16,0)');
+  v.addColorStop(1, 'rgba(2,10,16,.85)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+// big central rosette that "draws" itself
+function rosette(t, cx, cy, draw, alpha) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = alpha;
+  const layers = [
+    { r: 430, p: 16, inner: .86, rot: .02, w: 1.4, a: .35 },
+    { r: 360, p: 12, inner: .74, rot: -.03, w: 1.6, a: .45 },
+    { r: 280, p: 8, inner: .58, rot: .04, w: 2, a: .55 },
+  ];
+  layers.forEach((L, i) => {
+    ctx.save();
+    ctx.rotate(t * L.rot + i);
+    ctx.strokeStyle = `rgba(233,196,106,${L.a * .5})`;
+    ctx.lineWidth = L.w;
+    const per = 2 * Math.PI * L.r * 1.6;
+    ctx.setLineDash([per * draw, per]);
+    starPath(0, 0, L.r, L.p, L.inner); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, L.r * L.inner * .96, 0, Math.PI * 2 * draw); ctx.stroke();
+    ctx.restore();
+  });
+  // dotted ring
+  ctx.rotate(-t * .05);
+  for (let i = 0; i < 72 * draw; i++) {
+    const a = i / 72 * Math.PI * 2;
+    ctx.fillStyle = 'rgba(233,196,106,.45)';
+    ctx.beginPath(); ctx.arc(Math.cos(a) * 470, Math.sin(a) * 470, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function particles(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of PARTICLES) {
+    const y = ((p.y - t * p.sp) % H + H) % H;
+    const x = p.x + Math.sin(t * .5 + p.ph) * p.drift;
+    const tw = .5 + .5 * Math.sin(t * 2 + p.ph * 3);
+    const a = p.a * tw;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, p.r * 5);
+    g.addColorStop(0, `rgba(255,225,150,${a})`);
+    g.addColorStop(1, 'rgba(255,225,150,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, p.r * 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function frame(t, alpha) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = 'rgba(233,196,106,.55)';
+  ctx.lineWidth = 2;
+  const m = 48;
+  ctx.strokeRect(m, m, W - 2 * m, H - 2 * m);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(m + 14, m + 14, W - 2 * m - 28, H - 2 * m - 28);
+  // corner ornaments
+  [[m, m], [W - m, m], [m, H - m], [W - m, H - m]].forEach(([x, y]) => {
+    ctx.fillStyle = '#0a2a2e';
+    starPath(x, y, 30, 8, .5); ctx.fill();
+    ctx.strokeStyle = 'rgba(233,196,106,.8)'; ctx.lineWidth = 1.6;
+    starPath(x, y, 30, 8, .5); ctx.stroke();
+    ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+  });
+  // top & bottom centre ornaments
+  [[W / 2, m], [W / 2, H - m]].forEach(([x, y]) => {
+    ctx.fillStyle = '#0a2a2e';
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-14, -14, 28, 28);
+    ctx.strokeStyle = 'rgba(233,196,106,.8)'; ctx.strokeRect(-14, -14, 28, 28);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/* ---------- text ---------- */
+function goldFill(y, size) {
+  const g = ctx.createLinearGradient(0, y - size * .7, 0, y + size * .4);
+  g.addColorStop(0, '#fff4cf');
+  g.addColorStop(.45, '#f0cf7a');
+  g.addColorStop(1, '#b8862f');
+  return g;
+}
+
+// draw Arabic words revealed one by one (right to left)
+function wordsLine(words, t, start, perWord, y, size, font = 'Amiri', weight = 700, outAt = Infinity) {
+  ctx.save();
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  const space = size * .28;
+  const widths = words.map(w => ctx.measureText(w).width);
+  const total = widths.reduce((a, b) => a + b, 0) + space * (words.length - 1);
+  let x = W / 2 + total / 2;
+  const out = 1 - easeInOut(prog(t, outAt, outAt + .8));
+  words.forEach((w, i) => {
+    const s = start + i * perWord;
+    const p = easeOut(prog(t, s, s + .9));
+    if (p > 0 && out > 0) {
+      const a = p * out;
+      const dy = (1 - p) * 40;
+      // glow
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.shadowColor = 'rgba(255,210,120,.75)';
+      ctx.shadowBlur = 30 + 40 * (1 - p) + 6 * Math.sin(t * 2 + i);
+      ctx.fillStyle = goldFill(y + dy, size);
+      ctx.fillText(w, x, y + dy);
+      ctx.shadowBlur = 0;
+      ctx.fillText(w, x, y + dy);
+      ctx.restore();
+    }
+    x -= widths[i] + space;
+  });
+  ctx.restore();
+}
+
+function centerText(txt, y, size, alpha, { font = 'Amiri', weight = 400, color = '#f3e6c4', glow = 0, dy = 0 } = {}) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = color;
+  if (glow) { ctx.shadowColor = 'rgba(255,210,120,.6)'; ctx.shadowBlur = glow; }
+  ctx.fillText(txt, W / 2, y + dy);
+  ctx.restore();
+}
+
+function divider(y, alpha, width = 420) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const w = width * easeOut(alpha);
+  const g = ctx.createLinearGradient(W / 2 - w, 0, W / 2 + w, 0);
+  g.addColorStop(0, 'rgba(233,196,106,0)');
+  g.addColorStop(.5, 'rgba(233,196,106,.9)');
+  g.addColorStop(1, 'rgba(233,196,106,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(W / 2 - w, y - 1, w * 2, 2);
+  ctx.fillStyle = '#0a2a2e';
+  starPath(W / 2, y, 14, 8, .5); ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; starPath(W / 2, y, 14, 8, .5); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- timeline ---------- */
+const V5 = ['فَإِنَّ', 'مَعَ', 'الْعُسْرِ', 'يُسْرًا', '﴿٥﴾'];
+const V6 = ['إِنَّ', 'مَعَ', 'الْعُسْرِ', 'يُسْرًا', '﴿٦﴾'];
+
+function render(t) {
+  ctx.clearRect(0, 0, W, H);
+  background(t);
+  pattern(t, easeInOut(prog(t, 0, 2.5)));
+  const cy = H * .47;
+  rosette(t, W / 2, cy, easeInOut(prog(t, .3, 4)), .9);
+  particles(t);
+  frame(t, easeInOut(prog(t, .5, 2)));
+
+  // Scene 1 — basmala (0.8 → 5)
+  const b = window_(t, .8, 5.2, 1.2, .9);
+  centerText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', cy + 20, 82, b, { weight: 700, color: '#f6e7bf', glow: 30, dy: (1 - b) * 20 });
+
+  // Scene 2 — verse 5 word by word (5.6 → 12.4)
+  wordsLine(V5, t, 5.6, .85, cy + 30, 118, 'Amiri', 700, 12.2);
+  // emphasise the meaning: "يسرا" glow pulse
+  // Scene 3 — verse 6 (13 → 19.8)
+  wordsLine(V6, t, 13.0, .85, cy + 30, 118, 'Amiri', 700, 19.6);
+
+  // Scene 4 — both verses together + reference + reflection (20.2 → 26)
+  const f = easeInOut(prog(t, 20.2, 21.4));
+  const endFade = 1 - easeInOut(prog(t, 25, 26));
+  centerText('فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ﴿٥﴾', cy - 120, 92, f * endFade, { weight: 700, color: '#f3d58a', glow: 26, dy: (1 - f) * 30 });
+  const f2 = easeInOut(prog(t, 20.8, 22));
+  centerText('إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴿٦﴾', cy + 70, 92, f2 * endFade, { weight: 700, color: '#f3d58a', glow: 26, dy: (1 - f2) * 30 });
+
+  // reference label (visible during scenes 2–4)
+  const ref = Math.max(window_(t, 6.5, 19.6, 1, .8), easeInOut(prog(t, 21.6, 22.6)) * endFade);
+  divider(cy + 200, ref);
+  centerText('سورة الشرح', cy + 290, 54, ref, { font: 'Amiri', weight: 700, color: '#e9c46a' });
+
+  const refl = easeInOut(prog(t, 22.4, 23.6)) * endFade;
+  centerText('بعد كلِّ ضيقٍ… فرجٌ قريب', H * .82, 62, refl, { font: 'Ruqaa', color: '#f6ead0', glow: 18, dy: (1 - refl) * 20 });
+
+  // header: small title throughout
+  const hdr = window_(t, 1.5, 25.2, 1, .8);
+  centerText('﴿ آيـــة ﴾', 230, 50, hdr * .85, { weight: 700, color: '#e9c46a' });
+
+  // global fade from/to black
+  const black = 1 - easeInOut(prog(t, 0, .8)) + easeInOut(prog(t, 25.3, 26));
+  if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(black)})`; ctx.fillRect(0, 0, W, H); }
+}
+
+window.render = render;
+window.DURATION = DURATION;
+window.ready = Promise.all([
+  document.fonts.load('700 100px Amiri'), document.fonts.load('400 100px Amiri'), document.fonts.load('60px Ruqaa')
+]).then(() => document.fonts.ready);
+
+// live preview loop (disabled in render mode)
+if (!location.search.includes('render')) {
+  window.ready.then(() => {
+    const t0 = performance.now();
+    (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+  });
+} else {
+  document.body.classList.add('render');
+}
+</script>
+</body>
+</html>
