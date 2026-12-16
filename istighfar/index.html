@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>العُقدة — الاستغفار</title>
+<style>
+  @font-face { font-family: "Messiri"; src: url("fonts/messiri-arabic-normal-400_700.woff2"); font-weight: 400 700; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC, U+200C-200E; }
+  @font-face { font-family: "Messiri"; src: url("fonts/messiri-latin-normal-400_700.woff2"); font-weight: 400 700; }
+  @font-face { font-family: "Corm"; src: url("fonts/cormorant-latin-italic-500.woff2"); font-style: italic; font-weight: 500 600; }
+  @font-face { font-family: "CormR"; src: url("fonts/cormorant-latin-normal-500.woff2"); font-weight: 500 600; }
+  @font-face { font-family: "Amiri"; src: url("../fonts/Amiri-Bold.ttf"); font-weight: 700; }
+  html, body { margin: 0; background: #000; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: 100vh; aspect-ratio: 9/16; display: block; }
+  body.render canvas { width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* =====================================================================
+   ART DIRECTION — "THE KNOT"  (new identity for a separate account)
+   onyx black · deep ink · deep emerald · champagne gold · pale gold · ivory
+   no human figures; symbols only. one warm light per scene.
+   ===================================================================== */
+const ONYX = '#08090B', INK = '#10141C', EM = '#0E2E28', GOLD = '#C9A66B', CHAMP = '#E6CF9E', IV = '#F3ECE0';
+const W = 1080, H = 1920, DURATION = 56.1;
+const main = document.getElementById('c');
+let ctx = main.getContext('2d');
+const buf = document.createElement('canvas'); buf.width = W; buf.height = H; const bctx = buf.getContext('2d');
+
+const RGB = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
+function mix(a, b, t = 0, al = 1) { const A = RGB(a), B = RGB(b); return `rgba(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')},${al})`; }
+const rgba = (c, al) => mix(c, c, 0, al);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, s, e) => clamp((t - s) / (e - s));
+const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x, eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ss = x => x * x * (3 - 2 * x), lerp = (a, b, x) => a + (b - a) * x;
+function h1(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function noise1(x) { const i = Math.floor(x), f = x - i; return lerp(h1(i), h1(i + 1), ss(f)) * 2 - 1; }
+
+/* camera */
+const CAM = { x: 0, y: 0, z: 1, r: 0, sx: 0, sy: 0, rr: 0 };
+const SHAKES = [[8.42, .9], [20.4, .35], [31.1, .35], [40.7, .3], [51.95, .25]];
+function shake(t) { let a = 0; for (const [s, k] of SHAKES) if (t >= s && t - s < 1.2) a += k * Math.exp(-(t - s) * 5); CAM.sx = noise1(t * 28) * 18 * a; CAM.sy = noise1(t * 31 + 9) * 18 * a; CAM.rr = noise1(t * 19 + 3) * .01 * a; }
+function layer(d, fn) { ctx.save(); const z = 1 + (CAM.z - 1) * d; ctx.translate(W / 2, H / 2); ctx.rotate((CAM.r + CAM.rr) * d); ctx.scale(z, z); ctx.translate(-W / 2 + (CAM.x + CAM.sx) * d, -H / 2 + (CAM.y + CAM.sy) * d); fn(); ctx.restore(); }
+
+/* primitives */
+function circ(x, y, r, f) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fillStyle = f; ctx.fill(); }
+function glow(x, y, r, col, a = 1) { if (a <= 0 || r <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(.35, rgba(col, a * .32)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+function vgrad(y0, y1, stops) { const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+function bg(stops) { ctx.fillStyle = vgrad(-300, H + 300, stops); ctx.fillRect(-800, -1200, W + 1600, H + 2400); }
+function dust(t, n, col, a, area = [-200, -200, W + 400, H + 400], vx = 6, vy = -14, seed = 1, rmax = 2.4) {
+  const [x0, y0, w, h] = area;
+  for (let i = 0; i < n; i++) { const s = seed * 100 + i; const x = x0 + (((h1(s) * w + t * vx * (.5 + h1(s + 1))) % w) + w) % w, y = y0 + (((h1(s + 2) * h + t * vy * (.5 + h1(s + 3))) % h) + h) % h;
+    const k = .35 + .65 * Math.abs(Math.sin(t * 1.3 + s)); circ(x, y, .6 + h1(s + 4) * rmax, rgba(col, a * k)); }
+}
+function rays(x, y, n, len, col, a, t, spread = Math.PI * 2, base = 0) {
+  if (a <= 0) return; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) { const ang = base + (i / n - .5) * spread + Math.sin(t * .3 + i) * .02, w = .012 + .016 * h1(i);
+    const g = ctx.createLinearGradient(x, y, x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.addColorStop(0, rgba(col, a * (.4 + .6 * h1(i + 3)))); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang - w) * len, y + Math.sin(ang - w) * len); ctx.lineTo(x + Math.cos(ang + w) * len, y + Math.sin(ang + w) * len); ctx.fill(); }
+  ctx.restore();
+}
+function hairline(x0, y0, x1, y1, a = 1, w = 2, col = CHAMP) { ctx.strokeStyle = rgba(col, a); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+
+/* ---------- the gold rope ---------- */
+function strokePath(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+function rope(pts, w, t, a = 1, glowA = .35) {
+  if (pts.length < 2 || a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // chunks drawn in order fake over/under crossings
+  const n = 6, L = pts.length;
+  for (let c = 0; c < n; c++) {
+    const seg = pts.slice(Math.floor(c * L / n), Math.min(L, Math.floor((c + 1) * L / n) + 2));
+    ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = w * .9; ctx.shadowOffsetY = w * .35;
+    ctx.strokeStyle = mix(GOLD, ONYX, .55); ctx.lineWidth = w; strokePath(seg);
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = GOLD; ctx.lineWidth = w * .72; strokePath(seg);
+    ctx.setLineDash([w * .32, w * .5]); ctx.lineDashOffset = -t * 6 - c * 7; ctx.strokeStyle = rgba(ONYX, .28); ctx.lineWidth = w * .72; strokePath(seg); ctx.setLineDash([]);
+    ctx.save(); ctx.translate(-w * .08, -w * .14); ctx.strokeStyle = rgba(CHAMP, .9); ctx.lineWidth = w * .2; strokePath(seg); ctx.strokeStyle = rgba(IV, .8); ctx.lineWidth = w * .07; strokePath(seg); ctx.restore();
+  }
+  ctx.restore();
+  if (glowA > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= a * glowA; ctx.filter = 'blur(18px)'; ctx.strokeStyle = rgba(GOLD, .6); ctx.lineWidth = w * 1.6; ctx.lineCap = 'round'; strokePath(pts); ctx.restore(); }
+}
+// open rope: straight tails + a trefoil knot in the middle; u = 0 tied, 1 untied (straight)
+function knotPts(cx, cy, s, u, rot = 0, len = 700, wob = 0, t = 0) {
+  const pts = [], N = 220;
+  for (let i = 0; i <= N; i++) {
+    const k = i / N; let x, y;
+    if (k < .25) { const q = k / .25; x = lerp(-len, -s * .9, q); y = lerp(s * .25, -s, q * q); }
+    else if (k > .75) { const q = (k - .75) / .25; x = lerp(s * .9, len, q); y = lerp(-s, s * .25, (1 - q) * (1 - q)); }
+    else { const v = (k - .25) / .5 * Math.PI * 2, tight = 1 - u * .6;
+      x = (Math.sin(v) + 2 * Math.sin(2 * v)) * s * .36 * tight; y = (Math.cos(v) - 2 * Math.cos(2 * v)) * s * .36 * tight - s * .3;
+      const edge = Math.min(1, Math.min(v, Math.PI * 2 - v) * 2); x = lerp(v < Math.PI ? -s * .9 : s * .9, x, edge); y = lerp(-s, y, edge); }
+    const sx = lerp(-len, len, k), sy = Math.sin(k * 6 + t * 2) * 16 * u;
+    let X = lerp(x, sx, eio(u)), Y = lerp(y, sy, eio(u));
+    Y += Math.sin(k * 9 + t * 1.7) * wob; const c = Math.cos(rot), sn = Math.sin(rot);
+    pts.push([cx + X * c - Y * sn, cy + X * sn + Y * c]);
+  }
+  return pts;
+}
+function bead(x, y, r, lit = 0) {
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, mix(IV, CHAMP, .3)); g.addColorStop(.45, GOLD); g.addColorStop(1, mix(GOLD, ONYX, .65));
+  ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = r * .8; ctx.shadowOffsetY = r * .3; circ(x, y, r, g); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  circ(x - r * .35, y - r * .4, r * .18, rgba(IV, .85)); if (lit > 0) glow(x, y, r * 5, CHAMP, .55 * lit);
+}
+// art-deco ring dial with 24 hour segments
+function dial(x, y, R, t, litSeg = -1, litA = 0, handA = 0, seen = 1) {
+  ctx.save(); ctx.globalAlpha *= seen;
+  glow(x, y, R * 1.8, GOLD, .12);
+  ctx.strokeStyle = rgba(GOLD, .55); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = rgba(GOLD, .25); ctx.beginPath(); ctx.arc(x, y, R * 1.08, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, R * .62, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 24; i++) { const a0 = -Math.PI / 2 + i / 24 * Math.PI * 2 + .02, a1 = a0 + Math.PI * 2 / 24 - .04, on = i === litSeg ? litA : 0;
+    ctx.strokeStyle = on > 0 ? mix(mix(GOLD, ONYX, .6), CHAMP, on) : rgba(GOLD, .22); ctx.lineWidth = R * .16; ctx.beginPath(); ctx.arc(x, y, R * .84, a0, a1); ctx.stroke();
+    if (on > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(14px)'; ctx.strokeStyle = rgba(CHAMP, .8 * on); ctx.lineWidth = R * .2; ctx.beginPath(); ctx.arc(x, y, R * .84, a0, a1); ctx.stroke(); ctx.restore(); }
+    const ta = -Math.PI / 2 + i / 24 * Math.PI * 2; hairline(x + Math.cos(ta) * R * .66, y + Math.sin(ta) * R * .66, x + Math.cos(ta) * R * (i % 6 ? .7 : .74), y + Math.sin(ta) * R * (i % 6 ? .7 : .74), .7, i % 6 ? 2 : 4, GOLD);
+  }
+  // hand
+  ctx.strokeStyle = CHAMP; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - Math.cos(handA - Math.PI / 2) * R * .1, y - Math.sin(handA - Math.PI / 2) * R * .1); ctx.lineTo(x + Math.cos(handA - Math.PI / 2) * R * .56, y + Math.sin(handA - Math.PI / 2) * R * .56); ctx.stroke();
+  circ(x, y, 12, CHAMP); circ(x, y, 5, ONYX);
+  ctx.restore();
+}
+function hourglass(x, y, s, sand, t, stream = 1) {
+  const w = 190 * s, h = 300 * s;
+  const frame = (yy) => { ctx.fillStyle = vgrad(yy - 18 * s, yy + 18 * s, [[0, CHAMP], [.5, GOLD], [1, mix(GOLD, ONYX, .5)]]); ctx.fillRect(x - w - 40 * s, yy - 18 * s, (w + 40 * s) * 2, 36 * s); };
+  [-1, 1].forEach(d => { ctx.fillStyle = vgrad(y - h, y + h, [[0, CHAMP], [.5, GOLD], [1, mix(GOLD, ONYX, .5)]]); ctx.fillRect(x + d * (w + 20 * s) - 7 * s, y - h, 14 * s, h * 2); });
+  const glass = () => { ctx.beginPath(); ctx.moveTo(x - w, y - h); ctx.bezierCurveTo(x - w, y - h * .35, x - 16 * s, y - 40 * s, x - 10 * s, y); ctx.bezierCurveTo(x - 16 * s, y + 40 * s, x - w, y + h * .35, x - w, y + h); ctx.lineTo(x + w, y + h); ctx.bezierCurveTo(x + w, y + h * .35, x + 16 * s, y + 40 * s, x + 10 * s, y); ctx.bezierCurveTo(x + 16 * s, y - 40 * s, x + w, y - h * .35, x + w, y - h); ctx.closePath(); };
+  ctx.save(); glass(); ctx.fillStyle = rgba(IV, .05); ctx.fill(); ctx.clip();
+  const top = (1 - sand) * h * .8; ctx.fillStyle = vgrad(y - h, y, [[0, CHAMP], [1, GOLD]]); ctx.fillRect(x - w, y - top - 8 * s, w * 2, top);
+  const bh = sand * h * .6; ctx.beginPath(); ctx.moveTo(x - w, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - bh * .5); ctx.quadraticCurveTo(x, y + h - bh * 1.5, x - w, y + h - bh * .5); ctx.fillStyle = vgrad(y, y + h, [[0, CHAMP], [1, GOLD]]); ctx.fill();
+  if (stream > 0) { ctx.fillStyle = rgba(CHAMP, .9); ctx.fillRect(x - 2 * s * stream, y, 4 * s * stream, h - bh); }
+  ctx.restore();
+  glass(); ctx.strokeStyle = rgba(CHAMP, .6); ctx.lineWidth = 3 * s; ctx.stroke();
+  ctx.strokeStyle = rgba(IV, .35); ctx.lineWidth = 8 * s; ctx.beginPath(); ctx.moveTo(x - w * .75, y - h * .85); ctx.quadraticCurveTo(x - w * .6, y - h * .45, x - w * .2, y - h * .15); ctx.stroke();
+  frame(y - h); frame(y + h);
+}
+function arch(x, y, w, h, p, a = 1) {
+  // pointed arch drawn by progress p
+  ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = CHAMP; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  const path = (k, off) => { ctx.beginPath(); ctx.moveTo(x - w - off, y); ctx.lineTo(x - w - off, y - h); ctx.quadraticCurveTo(x - w - off, y - h - w * .9, x, y - h - w * 1.35 - off); ctx.quadraticCurveTo(x + w + off, y - h - w * .9, x + w + off, y - h); ctx.lineTo(x + w + off, y); };
+  [0, 26, 52].forEach((off, i) => { const L = (h + w * 2.6) * 2; ctx.setLineDash([L * clamp(p * 1.3 - i * .15), L]); path(1, off); ctx.globalAlpha = a * (1 - i * .3); ctx.stroke(); });
+  ctx.setLineDash([]); ctx.restore();
+}
+function water(y, t, a = 1, col = EM) {
+  ctx.fillStyle = vgrad(y, y + 900, [[0, mix(col, ONYX, .3)], [1, ONYX]]); ctx.fillRect(-600, y, W + 1200, 1400);
+  for (let i = 0; i < 26; i++) { const yy = y + 10 + Math.pow(i / 25, 1.6) * 700; ctx.strokeStyle = rgba(CHAMP, (.18 - i * .005) * a); ctx.lineWidth = 1 + i * .08; ctx.beginPath();
+    for (let x = -100; x <= W + 100; x += 30) { const yo = Math.sin(x * .012 + t * 1.2 + i) * (2 + i * .4) * a; x === -100 ? ctx.moveTo(x, yy + yo) : ctx.lineTo(x, yy + yo); } ctx.stroke(); }
+}
+function moon(x, y, r, a = 1) { glow(x, y, r * 6, CHAMP, .2 * a); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip(); circ(x, y, r, rgba(IV, a)); circ(x + r * .45, y - r * .2, r * .92, ONYX); ctx.restore(); }
+const STARS = Array.from({ length: 160 }, (_, i) => [h1(i * 3.1) * W, h1(i * 7.7) * 1200, .5 + h1(i * 1.3) * 1.8, h1(i * 9.9) * 6]);
+function stars(t, a = 1) { for (const [x, y, r, ph] of STARS) circ(x, y, r, rgba(IV, a * (.3 + .7 * (.5 + .5 * Math.sin(t * 2 + ph))))); }
+
+/* ---------- shots ---------- */
+const SHOTS = []; const shot = (s, e, cam, tin, draw) => SHOTS.push({ s, e, cam, tin, draw });
+const NIGHT = [[0, ONYX], [.6, INK], [1, mix(EM, ONYX, .4)]];
+
+// 1 · a single golden thread draws across the dark
+shot(0, 1.95, [0, 0, 1.0, 0, 0, 1.06], 'black', (t) => {
+  layer(.1, () => bg([[0, ONYX], [1, INK]]));
+  layer(1, () => { const p = eo(prog(t, .1, 1.6)), x = lerp(-60, 1140, p);
+    hairline(-60, 860, x, 860, 1, 3); glow(x, 860, 160, CHAMP, .9); glow(x, 860, 40, IV, .9); });
+  layer(1.3, () => dust(t, 40, CHAMP, .4, undefined, 4, -10, 1));
+});
+// 2 · "how swiftly prayers are answered" — the thread shoots upward, streaks of light rising
+shot(1.95, 4.45, [0, 0, 1.0, 0, 120, 1.1], 'cut', (t) => {
+  const lt = t - 1.95;
+  layer(.1, () => bg([[0, ONYX], [.7, INK], [1, mix(EM, ONYX, .3)]]));
+  layer(1, () => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) { const x = 80 + h1(i) * 920, sp = 900 + h1(i + 7) * 1400, len = 120 + h1(i + 3) * 380, y = H + 200 - ((lt * sp + h1(i + 9) * 2400) % 2600);
+      const g = ctx.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, rgba(CHAMP, .9)); g.addColorStop(1, rgba(GOLD, 0)); ctx.fillStyle = g; ctx.fillRect(x, y, 2 + h1(i + 5) * 3, len); }
+    ctx.restore();
+    const y = lerp(860, -300, ei(prog(t, 2.0, 3.2))); hairline(540, H + 100, 540, y, 1, 4); glow(540, y, 220, CHAMP, .9);
+  });
+});
+// 3 · "and the relief" — the dark parts like curtains, light pours in
+shot(4.45, 5.6, [0, 0, 1.08, 0, 0, 1.0], 'cut', (t) => {
+  const o = eio(prog(t, 4.5, 5.4));
+  layer(.1, () => { bg([[0, mix(GOLD, ONYX, .3)], [.5, CHAMP], [1, mix(GOLD, ONYX, .4)]]); rays(540, 820, 40, 1600, IV, .25 * o, t); glow(540, 820, 900, IV, .6 * o); });
+  layer(1, () => { const gap = o * 620; [[-1], [1]].forEach(([d]) => { ctx.fillStyle = vgrad(0, H, [[0, ONYX], [1, INK]]); ctx.fillRect(d < 0 ? -800 : 540 + gap / 2, -400, 800 + 540 - gap / 2, H + 800);
+    hairline(540 + d * gap / 2, -400, 540 + d * gap / 2, H + 400, .9, 3); }); });
+});
+// 4 · "there is no knot…" — a heavy golden knot, trembling
+shot(5.6, 8.35, [0, 0, 1.0, 0, -40, 1.18], 'cut', (t) => {
+  layer(.1, () => { bg(NIGHT); glow(540, 800, 900, GOLD, .18); });
+  layer(1, () => rope(knotPts(540 + noise1(t * 3) * 3, 900, 330, 0, Math.sin(t * .4) * .12, 900, 0, t), 46, t, 1, .3));
+  layer(1.3, () => dust(t, 50, CHAMP, .35, undefined, 3, -12, 2));
+});
+// 5 · "…that istighfar does not untie" — it springs loose
+shot(8.35, 9.25, [0, -40, 1.18, 0, 0, 1.05], 'flash', (t) => {
+  const u = eio(prog(t, 8.38, 9.15));
+  layer(.1, () => { bg(NIGHT); glow(540, 860, 900, CHAMP, .45 * (1 - u * .5)); rays(540, 860, 30, 1400, CHAMP, .2 * (1 - u), t); });
+  layer(1, () => rope(knotPts(540, 900, 330, u, Math.sin(t * .4) * .12 * (1 - u), 900, 0, t), 46, t, 1, .45));
+  layer(1.3, () => dust(t, 70, IV, .5, undefined, 30, -40, 3, 3));
+});
+// 6 · "big knots or small" — knots of every size, in depth
+const KN = [[260, 520, 120, .35], [820, 420, 80, .3], [680, 900, 230, .9], [200, 1160, 150, .6], [880, 1250, 110, .5], [420, 300, 60, .25], [540, 1500, 90, .45]];
+shot(9.25, 11.7, [0, 40, 1.0, 0, -40, 1.1], 'fade', (t) => {
+  layer(.1, () => { bg(NIGHT); glow(540, 900, 800, GOLD, .12); });
+  KN.forEach(([x, y, s, d], i) => layer(d, () => rope(knotPts(x, y, s, 0, Math.sin(t * .5 + i) * .3 + i, s * 2.2, 0, t), s * .13, t, .55 + .45 * d, .2)));
+  layer(1.3, () => dust(t, 40, CHAMP, .3, undefined, 3, -10, 4));
+});
+// 7 · "seek forgiveness often" — they untie, one after another
+shot(11.7, 14.85, [0, -40, 1.1, 0, 0, 1.0], 'cut', (t) => {
+  layer(.1, () => { bg(NIGHT); glow(540, 900, 900, GOLD, .12 + .15 * prog(t, 12, 14.5)); });
+  KN.forEach(([x, y, s, d], i) => { const u = eio(prog(t, 11.9 + i * .38, 12.6 + i * .38)); layer(d, () => { rope(knotPts(x, y - u * 40, s, u, (Math.sin(t * .5 + i) * .3 + i) * (1 - u), s * 2.2, 0, t), s * .13, t, .55 + .45 * d, .2 + .4 * u * (1 - u) * 4);
+    if (u > 0 && u < 1) glow(x, y, s * 2.5, CHAMP, .5 * Math.sin(u * Math.PI)); }); });
+  layer(1.3, () => dust(t, 50, CHAMP, .4, undefined, 3, -20, 5));
+});
+// 8 · "the Messenger ﷺ said…" — the straightened threads become an arch, a manuscript frame
+shot(14.85, 18.15, [0, 60, 1.0, 0, 0, 1.08], 'fade', (t) => {
+  layer(.1, () => { bg([[0, ONYX], [.7, mix(EM, ONYX, .5)], [1, ONYX]]); glow(540, 760, 800, GOLD, .2); });
+  layer(.6, () => { for (let i = 0; i < 9; i++) { const k = eo(prog(t, 14.9 + i * .1, 15.8 + i * .1)); const x = 140 + i * 100; hairline(x, lerp(1700, 1250, k), x, lerp(1700, 1250, k) - 900 * k, .18, 2, GOLD); } });
+  layer(1, () => { arch(540, 1260, 280, 560, eo(prog(t, 15.2, 17.6)), 1); glow(540, 700, 300, CHAMP, .35 * prog(t, 16.6, 17.8)); });
+  layer(1.3, () => dust(t, 40, CHAMP, .4, undefined, 2, -10, 6));
+});
+// 9 · "a way out of every hardship" — closing walls; at the end a door of light opens
+shot(18.15, 21.0, [0, 0, 1.0, 0, 0, 1.25], 'cut', (t) => {
+  const close = eo(prog(t, 18.2, 19.8)) * (1 - eio(prog(t, 20.35, 20.95))), open = eo(prog(t, 20.3, 20.9));
+  layer(.1, () => { bg([[0, ONYX], [1, INK]]); glow(540, 900, 260 + 900 * open, IV, .35 + .6 * open); rays(540, 900, 34, 1500, CHAMP, .3 * open, t); });
+  layer(1, () => { const gap = lerp(420, 70, close) + open * 600;
+    [-1, 1].forEach(d => { const x = 540 + d * gap / 2; ctx.fillStyle = vgrad(-500, H + 500, [[0, mix(INK, GOLD, .04)], [.5, mix(INK, GOLD, .14)], [1, mix(INK, GOLD, .04)]]); ctx.beginPath(); ctx.moveTo(x, 520); ctx.lineTo(x + d * 900, -500); ctx.lineTo(x + d * 900, H + 500); ctx.lineTo(x, 1300); ctx.fill();
+      hairline(x, 520, x, 1300, .9, 3); for (let i = 1; i < 7; i++) hairline(x, 520 + i * 111, x + d * 900, -500 + i * 400, .3, 1.5, GOLD); }); });
+  layer(1.3, () => dust(t, 40, CHAMP, .4 + .4 * open, undefined, 0, -30, 7));
+});
+// 10 · "relief from every worry" — a heavy dark mass lifts; dawn beneath
+shot(21.0, 23.05, [0, 60, 1.05, 0, -20, 1.0], 'cut', (t) => {
+  const lift = eio(prog(t, 21.3, 22.9));
+  layer(.1, () => { bg([[0, INK], [.55, mix(EM, GOLD, .2)], [.75, CHAMP], [1, mix(GOLD, ONYX, .3)]]); glow(540, 1150, 900, IV, .45 + .3 * lift); });
+  layer(.5, () => { water(1180, t, 1, EM); ctx.fillStyle = rgba(CHAMP, .9); ctx.fillRect(-600, 1176, W + 1200, 4); });
+  layer(1, () => { for (let i = 0; i < 40; i++) { const x = h1(i) * 1300 - 110, y = lerp(500, -900, lift) + h1(i + 2) * 700 - i * 4, r = 180 + h1(i + 4) * 260;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(ONYX, .95)); g.addColorStop(1, rgba(ONYX, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    ctx.fillStyle = rgba(ONYX, 1 - lift); ctx.fillRect(-600, -1200, W + 1200, lerp(1500, 0, lift) + 1200); });
+});
+// 11 · "provision from where he never expected" — gold falls from beyond the frame
+shot(23.05, 25.0, [0, 0, 1.0, 0, 40, 1.08], 'fade', (t) => {
+  const lt = t - 23.05;
+  layer(.1, () => { bg(NIGHT); glow(540, 1250, 700, GOLD, .25 + .2 * prog(t, 23.2, 24.8)); });
+  layer(1, () => { for (let i = 0; i < 140; i++) { const st = h1(i) * 1.4, k = lt - st; if (k < 0) continue; const y = -60 + k * k * 900 + k * 300, x = 120 + h1(i + 3) * 840 + Math.sin(k * 3 + i) * 10;
+      if (y < 1250) { circ(x, y, 2.5 + h1(i + 5) * 4, rgba(CHAMP, .95)); glow(x, y, 26, GOLD, .5); } }
+    const pile = prog(t, 23.6, 24.9); ctx.fillStyle = vgrad(1180, 1300, [[0, CHAMP], [1, GOLD]]); ctx.beginPath(); ctx.ellipse(540, 1270, 380, 30 + 50 * pile, 0, Math.PI, 0); ctx.fill(); glow(540, 1240, 520, CHAMP, .5 * pile); });
+  layer(1.3, () => dust(t, 30, CHAMP, .4, undefined, 2, -8, 8));
+});
+// 12 · "make for yourself one hour with Allah" — the dial of the day; one hour lights
+shot(25.0, 30.95, [0, 0, 1.0, 0, -30, 1.12], 'fade', (t) => {
+  const lit = eo(prog(t, 28.8, 29.7));
+  layer(.1, () => { bg(NIGHT); glow(540, 860, 900, GOLD, .14 + .15 * lit); });
+  layer(1, () => { dial(540, 860, 390, t, 21, lit, (t - 25) * .35 + 5.2, eo(prog(t, 25.05, 25.9))); });
+  layer(1.3, () => dust(t, 40, CHAMP, .35, undefined, 2, -8, 9));
+});
+// 13 · "just one hour!" — macro on the lit segment
+shot(30.95, 32.85, [201, 362, 2.2, 201, 362, 2.5], 'flash', (t) => {
+  layer(.1, () => { bg(NIGHT); });
+  layer(1, () => { dial(540, 860, 390, t, 21, 1, (t - 25) * .35 + 5.2); rays(540 + Math.cos(-Math.PI / 2 + 21.5 / 24 * Math.PI * 2) * 330, 860 + Math.sin(-Math.PI / 2 + 21.5 / 24 * Math.PI * 2) * 330, 24, 600, CHAMP, .25, t); });
+  layer(1.3, () => dust(t, 40, CHAMP, .45, undefined, 2, -8, 10));
+});
+// 14 · "how stingy we are…" — the hourglass; a thin, grudging stream
+shot(32.85, 38.65, [0, 0, 1.0, 0, -30, 1.14], 'cut', (t) => {
+  const mercy = eo(prog(t, 37.4, 38.3));
+  layer(.1, () => { bg(NIGHT); glow(540, 860, 800, GOLD, .14 + .25 * mercy); });
+  layer(1, () => { hourglass(540, 880, 1.25, .15 + (t - 32.85) * .02, t, .5 + .5 * mercy); glow(540, 880, 500, CHAMP, .3 * mercy); });
+  layer(1.3, () => dust(t, 40, CHAMP, .35, undefined, 2, -10, 11));
+});
+// 15 · "a day has 24 hours" — twenty-four pillars rise
+shot(38.65, 40.6, [0, 0, 1.08, 0, 0, 1.0], 'cut', (t) => {
+  layer(.1, () => { bg(NIGHT); });
+  layer(1, () => { for (let i = 0; i < 24; i++) { const k = eo(prog(t, 38.7 + i * .045, 39.2 + i * .045)), x = 120 + i * 36.5, h = 520 * k;
+    ctx.fillStyle = vgrad(1250 - h, 1250, [[0, CHAMP], [1, mix(GOLD, ONYX, .5)]]); ctx.fillRect(x - 9, 1250 - h, 18, h); } hairline(80, 1252, 1000, 1252, .7, 2); });
+  layer(1.3, () => dust(t, 30, CHAMP, .3, undefined, 2, -8, 12));
+});
+// 16 · "free up one hour" — all dim but one, which rises and glows
+shot(40.6, 42.25, [0, 0, 1.0, 0, -40, 1.12], 'cut', (t) => {
+  const k = eo(prog(t, 40.7, 41.4));
+  layer(.1, () => { bg(NIGHT); });
+  layer(1, () => { for (let i = 0; i < 24; i++) { const x = 120 + i * 36.5, one = i === 21, h = 520 + (one ? 260 * k : 0);
+    ctx.globalAlpha = one ? 1 : 1 - .75 * k; ctx.fillStyle = vgrad(1250 - h, 1250, [[0, one ? IV : CHAMP], [1, mix(GOLD, ONYX, .5)]]); ctx.fillRect(x - 9, 1250 - h, 18, h); ctx.globalAlpha = 1; }
+    glow(120 + 21 * 36.5, 1250 - 780 * k, 300, CHAMP, .7 * k); hairline(80, 1252, 1000, 1252, .7, 2); });
+  layer(1.3, () => dust(t, 30, CHAMP, .3, undefined, 2, -8, 13));
+});
+// 17 · "forty-five minutes before sleep" — a crescent over still water, an arc of 45 minutes
+shot(42.25, 45.45, [0, -30, 1.0, 0, 20, 1.08], 'fade', (t) => {
+  layer(.1, () => { bg([[0, ONYX], [.7, INK], [1, mix(EM, ONYX, .3)]]); stars(t, .7); });
+  layer(.6, () => { water(1180, t, .6); glow(540, 1185, 300, CHAMP, .2); });
+  layer(1, () => { moon(540, 700, 90); const a = eo(prog(t, 42.6, 44.6)) * Math.PI * 1.5; ctx.strokeStyle = CHAMP; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(540, 700, 190, -Math.PI / 2, -Math.PI / 2 + a); ctx.stroke();
+    const ex = 540 + Math.cos(-Math.PI / 2 + a) * 190, ey = 700 + Math.sin(-Math.PI / 2 + a) * 190; glow(ex, ey, 60, CHAMP, .9); });
+  layer(1.3, () => dust(t, 30, CHAMP, .25, undefined, 2, -5, 14));
+});
+// 18 · "a clear mind, free of distractions and burdens" — clutter falls away; perfect stillness
+const SH = Array.from({ length: 70 }, (_, i) => [h1(i * 1.1) * W, 200 + h1(i * 2.3) * 1000, 30 + h1(i * 3.7) * 120, h1(i * 4.9) * 6, h1(i * 5.3)]);
+shot(45.45, 51.65, [0, 0, 1.06, 0, 30, 1.0], 'cut', (t) => {
+  const calm = eio(prog(t, 48.2, 51.2));
+  layer(.1, () => { bg([[0, ONYX], [.7, mix(INK, EM, .4 * calm)], [1, ONYX]]); glow(540, 1180, 800, GOLD, .1 + .2 * calm); });
+  layer(.6, () => { water(1180, t, 1 - calm * .9); ctx.fillStyle = rgba(CHAMP, .35 + .5 * calm); ctx.fillRect(-600, 1178, W + 1200, 3); });
+  layer(1, () => { SH.forEach(([x, y, s, r, k], i) => { const fall = eio(prog(t, 48.2 + k * 2.4, 49.6 + k * 2.4)); if (fall >= 1) return; const yy = y + fall * fall * 1400, rr = r + t * (.4 + k) * (i % 2 ? 1 : -1);
+    ctx.save(); ctx.translate(x + noise1(t * .8 + i) * 20 * (1 - fall), yy); ctx.rotate(rr); ctx.strokeStyle = rgba(i % 3 ? GOLD : IV, .45 * (1 - fall)); ctx.lineWidth = 2;
+    if (i % 3 === 0) ctx.strokeRect(-s / 2, -s / 2, s, s); else if (i % 3 === 1) { ctx.beginPath(); ctx.moveTo(-s, 0); ctx.lineTo(s, 0); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(0, 0, s * .4, 0, Math.PI * 1.4); ctx.stroke(); } ctx.restore(); });
+    const c = eo(prog(t, 50.0, 51.4)); glow(540, 1178, 120 + 300 * c, CHAMP, .6 * c); });
+  layer(1.3, () => dust(t, 30, CHAMP, .25 + .2 * calm, undefined, 2, -6, 15));
+});
+// 19 · "astaghfirullah…" — prayer beads; each one slides home with a ring of light. The thread returns.
+const CLICKS = [52.0, 53.65, 54.6, 55.45];
+shot(51.65, 56.1, [0, 40, 1.08, 0, -60, 1.0], 'fade', (t) => {
+  layer(.1, () => { bg(NIGHT); glow(540, 820, 900, GOLD, .18); });
+  layer(1, () => {
+    const R = 400, cx = 540, cy = 520, ang = a => [cx + Math.cos(a) * R, cy + Math.sin(a) * R * .95];
+    ctx.strokeStyle = rgba(CHAMP, .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI * .12, Math.PI * .88); ctx.stroke();
+    let moved = 0; CLICKS.forEach((c, i) => { moved += eo(prog(t, c - .25, c + .05)); });
+    const sp = .088;
+    for (let i = 0; i < 11; i++) { const [x, y] = ang(Math.PI * .14 + i * sp); bead(x, y, 32, 0); }
+    for (let j = 0; j < 4; j++) { const c = CLICKS[j], m = eo(prog(t, c - .28, c + .04)); const [x, y] = ang(lerp(Math.PI * .14 + (11 + (3 - j)) * sp, Math.PI * .86 - j * sp, m)); bead(x, y, 32, Math.exp(-Math.pow((t - c) * 2.5, 2))); }
+    CLICKS.forEach((c, j) => { const k = prog(t, c, c + 1.4); if (k > 0 && k < 1) { const [lx, ly] = ang(Math.PI * .86 - j * .088); ctx.strokeStyle = rgba(CHAMP, .7 * (1 - k)); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, 30 + k * 420, 0, Math.PI * 2); ctx.stroke(); } });
+    // tassel + the thread rising into light (echo of the first image)
+    const up = eio(prog(t, 54.0, 56.0)); hairline(cx, cy + R * .95 + 26, cx, lerp(cy + R * .95 + 200, -300, up), .9, 3); glow(cx, lerp(cy + R * .95 + 200, -300, up), 200, CHAMP, .8);
+  });
+  layer(1.3, () => dust(t, 50, CHAMP, .4, undefined, 2, -18, 16));
+});
+
+/* ---------- kinetic typography ---------- */
+// [start, end, arabic (*key*), english, wordTimes? ]
+const CUES = [
+  [0.16, 1.9, 'أنا ما رأيتُ مثلَ *الاستغفار*', 'I have never seen anything like istighfār —'],
+  [1.96, 4.4, 'سبحان الله! في سرعةِ *إجابةِ* الدعاء', 'subḥān Allāh — how swiftly prayers are answered,'],
+  [4.52, 5.5, 'وفي *الفَرَج*', 'and how relief comes.'],
+  [5.64, 9.2, 'ما فيه *عُقدةٌ* إلا ويحلّها *الاستغفار*', 'There is no knot that istighfār cannot untie —', [5.7, 6.2, 6.9, 7.3, 7.7, 8.4]],
+  [9.28, 11.65, 'كبُرت *العُقَد* أو صغُرت', 'whether the knots are big or small.'],
+  [11.76, 14.8, 'أكثِرْ من *الاستغفار*، كما في الحديث', 'So seek forgiveness often. As in the ḥadīth,'],
+  [14.88, 18.0, 'عن الرسول ﷺ: «من لَزِمَ *الاستغفار*', 'the Messenger ﷺ said: “Whoever holds fast to istighfār,'],
+  [18.2, 22.85, 'جعل الله له من كلِّ ضيقٍ *مخرجًا*، ومن كلِّ همٍّ *فرجًا*', 'Allah makes for him a way out of every hardship, and relief from every worry,', [18.25, 18.6, 18.9, 19.3, 19.6, 20.1, 20.4, 21.3, 21.6, 21.95, 22.3]],
+  [23.08, 25.0, 'ورزقه من حيثُ *لا* *يحتسب*»', 'and provides for him from where he never expected.”'],
+  [25.04, 27.75, 'أنا أقول دائمًا: اجعل لك', 'I always say: set aside for yourself'],
+  [28.72, 30.6, '*ساعةً* مع الله', 'one hour with Allah.'],
+  [31.04, 32.75, 'ساعة… *يا الله*', 'Just one hour!'],
+  [32.88, 35.7, 'أقول: كم نحن *بُخلاء* يا شيخ', 'And I say: how stingy we are, O Shaykh.'],
+  [36.4, 38.55, 'والله إننا بخلاء، إلا من *رحم* الله', 'By Allah, we are — except those Allah has mercy on.'],
+  [38.72, 40.35, 'اليوم *٢٤* ساعة', 'A day has twenty-four hours.'],
+  [40.6, 41.85, 'فرِّغ يا أخي *ساعة*', 'Free up one hour, my brother —'],
+  [42.28, 45.15, '٤٥ *دقيقة* قبل النوم، أو في وقتٍ', 'forty-five minutes before sleep, or at a time'],
+  [45.48, 49.15, 'تعرف أنك فيه *صافي* الذهن وفارغ', 'when you know your mind is clear and free'],
+  [49.36, 51.45, 'من المشاغل وأعباءِ *الحياة*', 'of distractions and the weight of life.'],
+  [51.92, 53.55, '*أستغفرُ* الله سبحانه وتعالى', 'Astaghfirullāh — Glorified and Exalted is He.'],
+  [53.56, 56.1, 'أستغفرُ الله… أستغفرُ الله… أستغفرُ الله', 'Astaghfirullāh… astaghfirullāh… astaghfirullāh.', [53.6, 53.6, 54.6, 54.6, 55.42, 55.42]],
+];
+const AR_Y = 1430, EN_Y = 1530;
+function typography(t) {
+  ctx.fillStyle = vgrad(1150, H, [[0, rgba(ONYX, 0)], [.5, rgba(ONYX, .55)], [1, rgba(ONYX, .85)]]); ctx.fillRect(0, 1150, W, H - 1150);
+  const C = CUES.find(c => t >= c[0] - .05 && t < c[1] + .12); if (!C) return;
+  const [s, e, ar, en, wt] = C, words = ar.split(' ');
+  const out = 1 - eo(prog(t, e - .05, e + .12));
+  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  let size = 78, ws, tot;
+  for (;;) { ctx.font = `700 ${size}px Messiri`; ws = words.map(w => ctx.measureText(w.replace(/\*/g, '')).width); tot = ws.reduce((a, b) => a + b, 0) + size * .3 * (words.length - 1); if (tot < 940 || size <= 44) break; size -= 2; }
+  // two lines if still too wide
+  let lines = [[0, words.length]]; if (tot > 940) { let acc = 0, half = tot / 2, cut = 1; for (let i = 0; i < words.length; i++) { acc += ws[i] + size * .3; if (acc > half) { cut = i + 1; break; } } lines = [[0, cut], [cut, words.length]]; }
+  const span = Math.min((e - s) * .78, words.length * .42);
+  lines.forEach(([a, b], li) => {
+    const lw = ws.slice(a, b).reduce((x, y) => x + y, 0) + size * .3 * (b - a - 1); let x = W / 2 + lw / 2; const y = AR_Y - (lines.length - 1 - li) * size * 1.25;
+    for (let i = a; i < b; i++) {
+      const w = words[i], key = w.includes('*'), clean = w.replace(/\*/g, '');
+      const at = wt ? wt[Math.min(i, wt.length - 1)] : s + span * i / Math.max(1, words.length - 1) * (words.length > 1 ? 1 : 0);
+      const k = eo(prog(t, at - .06, at + .32)), al = k * out;
+      if (al > 0) {
+        ctx.save(); ctx.globalAlpha = al; ctx.filter = k < 1 ? `blur(${(1 - k) * 10}px)` : 'none';
+        const yy = y + (1 - k) * 26;
+        if (key) { const g = ctx.createLinearGradient(0, yy - size, 0, yy + 10); g.addColorStop(0, IV); g.addColorStop(.45, CHAMP); g.addColorStop(1, GOLD); ctx.fillStyle = g; ctx.shadowColor = rgba(GOLD, .7); ctx.shadowBlur = 30 * k; }
+        else ctx.fillStyle = IV;
+        ctx.fillText(clean, x, yy); ctx.restore();
+      }
+      x -= ws[i] + size * .3;
+    }
+  });
+  // hairline accent + English
+  const ek = eo(prog(t, s + .15, s + .7)) * out;
+  ctx.globalAlpha = ek; ctx.strokeStyle = rgba(GOLD, .7); ctx.lineWidth = 1.5; const lw = 60 * ek; ctx.beginPath(); ctx.moveTo(W / 2 - lw, AR_Y + 38); ctx.lineTo(W / 2 + lw, AR_Y + 38); ctx.stroke();
+  ctx.direction = 'ltr'; ctx.textAlign = 'center'; let es = 46; ctx.font = `italic 500 ${es}px Corm`; ctx.fillStyle = rgba(IV, .86);
+  if (ctx.measureText(en).width > 960) { const wd = en.split(' '); let best = 1, bd = 1e9; for (let k2 = 1; k2 < wd.length; k2++) { const d = Math.abs(ctx.measureText(wd.slice(0, k2).join(' ')).width - ctx.measureText(wd.slice(k2).join(' ')).width); if (d < bd) { bd = d; best = k2; } }
+    ctx.fillText(wd.slice(0, best).join(' '), W / 2, EN_Y); ctx.fillText(wd.slice(best).join(' '), W / 2, EN_Y + es * 1.15); }
+  else ctx.fillText(en, W / 2, EN_Y);
+  ctx.restore();
+}
+
+/* ---------- frame ---------- */
+function renderShot(S, t) { const p = prog(t, S.s, S.e), c = S.cam, e = eio(p); CAM.x = lerp(c[0], c[3], e); CAM.y = lerp(c[1], c[4], e); CAM.z = lerp(c[2], c[5], e); S.draw(t, p, t - S.s); }
+function finish(t) {
+  const v = ctx.createRadialGradient(W / 2, H * .45, H * .22, W / 2, H * .45, H * .78); v.addColorStop(0, rgba(ONYX, 0)); v.addColorStop(1, rgba(ONYX, .75)); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  const f = Math.floor(t * 24); ctx.fillStyle = rgba(IV, .03); for (let i = 0; i < 300; i++) ctx.fillRect(h1(i + f * 300) * W, h1(i * 2 + f * 300 + 1) * H, 2, 2);
+}
+function render(t) {
+  ctx = main.getContext('2d'); shake(t);
+  const i = SHOTS.findIndex(S => t >= S.s && t < S.e), S = SHOTS[i < 0 ? SHOTS.length - 1 : i];
+  ctx.save(); renderShot(S, t); ctx.restore();
+  const lt = t - S.s;
+  if (S.tin === 'flash') { const k = 1 - eo(prog(lt, 0, .5)); if (k > 0) { ctx.fillStyle = rgba(CHAMP, k * .9); ctx.fillRect(0, 0, W, H); } }
+  if (S.tin === 'fade' && lt < .8 && i > 0) { const prev = SHOTS[i - 1]; ctx = bctx; ctx.save(); renderShot(prev, Math.min(t, prev.e - .001)); ctx.restore(); ctx = main.getContext('2d'); ctx.save(); ctx.globalAlpha = 1 - eio(prog(lt, 0, .8)); ctx.drawImage(buf, 0, 0); ctx.restore(); }
+  if (S.tin === 'black') { const k = 1 - eio(prog(lt, 0, .6)); if (k > 0) { ctx.fillStyle = rgba(ONYX, k); ctx.fillRect(0, 0, W, H); } }
+  finish(t); typography(t);
+  const out = eio(prog(t, DURATION - .7, DURATION)); if (out > 0) { ctx.fillStyle = `rgba(0,0,0,${out})`; ctx.fillRect(0, 0, W, H); }
+}
+window.render = render; window.DURATION = DURATION;
+window.ready = Promise.all(['700 60px Messiri', 'italic 500 46px Corm', '700 60px Amiri'].map(f => document.fonts.load(f, 'أبc'))).then(() => document.fonts.ready);
+if (!location.search.includes('render')) {
+  window.ready.then(() => { const a = new Audio('final_audio.m4a'); a.play().catch(() => {}); const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(); });
+} else document.body.classList.add('render');
+</script>
+</body>
+</html>
