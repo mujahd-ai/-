@@ -1,0 +1,10 @@
+source.mp4
+canvas.mp4
+sfx.wav
+final_audio.m4a
+render.log
+preview_*.png
+part*_canvas.mp4
+part*_sfx.wav
+part*_audio.m4a
+*.log
