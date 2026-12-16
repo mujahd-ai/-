@@ -15,7 +15,13 @@ PARTS = {
    chimes=[(198.2, .05, 659), (212.9, .06, 988), (226.0, .05, 659), (229.0, .06, 784), (233.0, .06, 1175), (247.3, .05, 523), (257.3, .03, 523), (258.0, .03, 587), (258.8, .03, 659), (259.7, .03, 698), (260.6, .03, 784), (286.8, .05, 659), (287.8, .05, 784), (301.4, .07, 988)],
    crackle=[], gallop=[(263.2, 264.7, .25)], knocks=[], drops=[277.6, 279.2, 280.6, 281.8, 282.7, 283.5, 284.5], heart=[(189.0, 191.8)]),
 }
-C = PARTS[int(sys.argv[1])]; OFF = C['off']
+def merge(keys, off, end):
+    M = dict(off=off, end=end)
+    for f in ('hits', 'chimes', 'crackle', 'gallop', 'knocks', 'drops', 'heart'):
+        M[f] = [e for k in keys for e in PARTS[k][f] if off - .05 <= (e if isinstance(e, (int, float)) else e[0]) < end]
+    return M
+PARTS['A'] = merge((1, 2), 0, 144.45); PARTS['B'] = merge((2, 3), 144.45, 305.6)
+a = sys.argv[1]; C = PARTS[int(a) if a.isdigit() else a]; OFF = C['off']
 SR = 48000; D = C['end'] - OFF; N = int(SR * D)
 rng = np.random.default_rng(11)
 out = np.zeros(N); t = np.arange(N) / SR

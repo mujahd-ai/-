@@ -1,3 +1,4 @@
+{
 /* زيد بن حارثة — الجزء ٣ : الاختيار والوفاء (184.9 → 300.5 من الصوت الأصلي + خاتمة الآية) */
 OFF = 184.9; END = 305.6;
 window.AUDIO = 'part3_audio.m4a';
@@ -222,7 +223,7 @@ shot(300.5, 305.6, [0, 40, 1.0, 0, -30, 1.14], 'black', (t) => {
   layer(1.3, () => motes(t, 40, GOLD, .5, [-200, 300, W + 400, 1300], 6, 25, 18));
 });
 
-SUBS = [
+SUBS = SUBS.concat([
   [185.6, 187.9, 'قال: بل أبقى مع *محمد*', 'He said: “No — I will stay with Muḥammad.”', [186.9]],
   [188.1, 189.1, '*تفاجأ* الأب', 'His father was stunned,', [188.2]],
   [189.8, 191.6, 'وغضب، وقال: يا *بُنيّ*', 'and angry. He said: “My son,', [190.8]],
@@ -258,4 +259,6 @@ SUBS = [
   [289.8, 295.1, 'فقد كان زيدُ بنُ حارثة من *أحبّ* الناس إلى قلبه صلى الله عليه وسلم', 'For Zayd ibn Ḥārithah was among the dearest of people to his heart ﷺ', [291.6]],
   [295.5, 300.2, 'وأعزِّهم مكانةً عنده قبل الإسلام *وبعده*', 'and the most honoured by him — before Islam, and after.', [298.6]],
   [300.8, 305.2, '﴿فَلَمَّا قَضَىٰ *زَيۡدٞ* مِّنۡهَا وَطَرٗا﴾', '“So when Zayd had no further need of her…” — Al-Aḥzāb 33:37', [301.4], true],
-];
+]);
+
+}

@@ -1,3 +1,4 @@
+{
 /* زيد بن حارثة — الجزء ١ : الخطف والبحث (0 → 64.2 من الصوت الأصلي) */
 OFF = 0; END = 64.2;
 window.AUDIO = 'part1_audio.m4a';
@@ -195,7 +196,7 @@ shot(60.7, 64.2, [360, 0, 1.15, -360, 60, 1.0], 'cut', (t) => {
   layer(1.4, () => motes(t, 50, IV, .35, [-400, 300, W + 800, 1300], -40, 15, 3));
 });
 
-SUBS = [
+SUBS = SUBS.concat([
   [0.1, 2.85, 'الصحابيُّ *الوحيد* الذي ذُكر اسمُه في *القرآن*', 'The only Companion named in the Qurʾan:', [0.6, 2.2]],
   [3.0, 5.3, '*زيدُ* بنُ *حارثة* رضي الله عنه', 'Zayd ibn Ḥārithah, may Allah be pleased with him.', [3.15, 3.7]],
   [5.5, 6.35, 'ما هي *قصّته*؟', 'What is his story?', [5.8]],
@@ -220,4 +221,6 @@ SUBS = [
   [55.0, 58.1, 'أحيٌّ *يُرجّى* أم أتى دونه *الأجل*؟', 'is he alive, still to be hoped for, or has death come before him?', [55.4, 57.0], true],
   [58.4, 60.6, 'فوالله ما أدري وإني *لسائلٌ*', 'By Allah, I do not know — and I keep asking:', [59.8], true],
   [60.8, 63.4, 'أغالكَ سهلُ الأرضِ أم غالكَ *الجبل*؟', 'did the plains take you, or the mountains?', [62.4], true],
-];
+]);
+
+}
