@@ -1,0 +1,140 @@
+/* ١٣ شيئًا يحبها الله — a wreath that blooms: each deed opens one flower, until thirteen ring the centre. */
+const W = 1080, H = 1920, END = 48.75, N = 13;
+const main = document.getElementById('c'); const ctx = main.getContext('2d');
+const RGB = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const hex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const mixh = (a, b, t) => { const A = RGB(a), B = RGB(b); return hex(A.map((v, i) => v + (B[i] - v) * t)); };
+const rgba = (c, a) => { const A = RGB(c); return `rgba(${A[0]},${A[1]},${A[2]},${a})`; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, s, e) => clamp((t - s) / (e - s));
+const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+function h1(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function circ(x, y, r, f) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); ctx.fillStyle = f; ctx.fill(); }
+function glow(x, y, r, col, a = 1) { if (a <= 0 || r <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(.35, rgba(col, a * .35)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+const BG0 = '#06110F', BG1 = '#0D2420', BG2 = '#163631', GOLD = '#E3C27A', GOLD2 = '#F6DFA6', IV = '#F7F1E6', VINE = '#6E8F5A', LEAF = '#4F7A4A';
+
+/* ---------- the thirteen ---------- */
+//   [instruction starts, love-line starts, ends, instruction, love-line, source, petals, colour A, colour B]
+const ITEMS = [
+  [3.52, 5.08, 6.6, 'كن *مُحسنًا* في كلّ شيء', 'إِنَّ اللَّهَ يُحِبُّ *الْمُحْسِنِينَ*', 'البقرة ١٩٥', 6, '#F2A7A0', '#C9506A'],
+  [6.72, 8.68, 10.05, 'كلّما أخطأت.. ارجع و*تُب*', 'إِنَّ اللَّهَ يُحِبُّ *التَّوَّابِينَ*', 'البقرة ٢٢٢', 8, '#FFF4E2', '#E9C98E'],
+  [10.16, 11.52, 13.0, 'خلّك دائمًا *طاهر*', 'وَيُحِبُّ *الْمُتَطَهِّرِينَ*', 'البقرة ٢٢٢', 5, '#BFE3F2', '#5E9FC4'],
+  [13.16, 15.12, 16.5, 'اتّقِ الله في *السرّ* والعلن', 'إِنَّ اللَّهَ يُحِبُّ *الْمُتَّقِينَ*', 'التوبة ٤', 10, '#D9C2F0', '#8D63B8'],
+  [16.64, 18.84, 20.2, '*اصبر*.. ولا تشكُ إلا لله', 'وَاللَّهُ يُحِبُّ *الصَّابِرِينَ*', 'آل عمران ١٤٦', 6, '#FFD38A', '#E08A3A'],
+  [20.36, 22.16, 23.65, 'سوِّ اللي عليك.. و*توكّل*', 'إِنَّ اللَّهَ يُحِبُّ *الْمُتَوَكِّلِينَ*', 'آل عمران ١٥٩', 12, '#FFFFFF', '#F2D27A'],
+  [23.72, 25.5, 26.85, '*اعدل*.. حتى مع اللي تكرهه', 'إِنَّ اللَّهَ يُحِبُّ *الْمُقْسِطِينَ*', 'المائدة ٤٢', 5, '#F7B8C8', '#D96A8C'],
+  [26.96, 29.2, 30.28, '*اتّبع* النبيّ ﷺ', 'فَاتَّبِعُونِي *يُحْبِبْكُمُ* اللَّهُ', 'آل عمران ٣١', 8, '#F6DFA6', '#D9A441'],
+  [30.32, 31.4, 33.3, '*ارفق* بالناس', 'إنّ الله رفيقٌ يحبّ *الرِّفق*', 'متفق عليه', 7, '#FBD5B5', '#E59A6E'],
+  [33.44, 34.88, 36.8, '*داوم*.. ولو على القليل', 'أحبّ الأعمال إلى الله *أدومُها*', 'متفق عليه', 9, '#CDEBC4', '#6FAE73'],
+  [36.88, 38.16, 39.65, 'اعمل الخير *بالسرّ*', 'إنّ الله يحبّ العبدَ *الخفيّ*', 'رواه مسلم', 6, '#E3E7F7', '#8E9BD6'],
+  [39.72, 41.84, 43.2, 'قل: سبحان الله *وبحمده*', 'أحبّ *الكلام* إلى الله', 'رواه مسلم', 10, '#FFE7A3', '#E7B640'],
+  [43.24, 44.32, 46.3, '*انشر* هذا الفيديو', 'ولك *مثلُ* أجرِ من يعمل به', 'من دلّ على خير.. رواه مسلم', 8, '#F4B6A8', '#E0705A'],
+];
+const CX = 540, CY = 800, R = 345;
+const ANG = i => -Math.PI / 2 + i / N * Math.PI * 2;
+const POS = i => [CX + Math.cos(ANG(i)) * R, CY + Math.sin(ANG(i)) * R];
+const cur = t => { let k = -1; for (let i = 0; i < N; i++) if (t >= ITEMS[i][0]) k = i; return k; };
+
+/* ---------- drawing ---------- */
+function lattice(t, a) { // faint gold girih lattice in the background
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = rgba(GOLD, .07); ctx.lineWidth = 1.5; const s = 180;
+  for (let y = -s; y < H + s; y += s) for (let x = -s; x < W + s; x += s) { const ox = (Math.floor(y / s) % 2) * s / 2; ctx.beginPath(); for (let j = 0; j < 8; j++) { const an = j / 8 * Math.PI * 2 + Math.PI / 8, r = j % 2 ? s * .25 : s * .45; const px = x + ox + Math.cos(an) * r, py = y + Math.sin(an) * r; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.stroke(); }
+  ctx.restore();
+}
+function leaf(x, y, ang, s, k) { if (k <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s * eo(k), s * eo(k));
+  const g = ctx.createLinearGradient(0, -20, 0, 20); g.addColorStop(0, '#7FA868'); g.addColorStop(1, LEAF); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(22, -18, 52, 0); ctx.quadraticCurveTo(22, 18, 0, 0); ctx.fill(); ctx.strokeStyle = 'rgba(20,40,20,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(46, 0); ctx.stroke(); ctx.restore(); }
+// vine: grows clockwise round the ring, reaching flower i as item i begins
+function vineEnd(t) { if (t < 2.2) return -.02; for (let i = N - 1; i >= 0; i--) if (t >= ITEMS[i][0]) return i + eo(prog(t, ITEMS[i][0], ITEMS[i][0] + .9)) * (i === N - 1 ? 1 : 1); return lerp(-.02, 0, prog(t, 2.2, 3.4)); }
+function vine(t) {
+  const e = vineEnd(t); if (e <= -.02) return; const a0 = ANG(0) - .02, a1 = ANG(0) + Math.max(0, e) / N * Math.PI * 2;
+  const pt = a => { const w = Math.sin(a * 13 * 2) * 9; return [CX + Math.cos(a) * (R + w), CY + Math.sin(a) * (R + w)]; };
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = VINE; ctx.lineWidth = 7; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 10;
+  ctx.beginPath(); for (let a = a0; a <= a1; a += .01) { const [x, y] = pt(a); a === a0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = rgba(GOLD, .35); ctx.lineWidth = 2; ctx.beginPath(); for (let a = a0; a <= a1; a += .01) { const [x, y] = pt(a); a === a0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+  // leaves and tendrils along the grown part
+  for (let j = 0; j < 52; j++) { const a = ANG(0) + (j + .5) / 52 * Math.PI * 2; if (a > a1) break; const [x, y] = pt(a), out = j % 2 ? 1 : -1, k = prog(a1 - a, 0, .25);
+    leaf(x, y, a + Math.PI / 2 + out * .9 + (out > 0 ? 0 : Math.PI), .9 + h1(j) * .5, k); }
+  const [tx, ty] = pt(a1); glow(tx, ty, 50, GOLD2, .7);
+}
+function flower(x, y, s, k, n, ca, cb, t, lit) {
+  if (k <= 0) return; const b = back(clamp(k)), sp = (1 - eo(k)) * -1.2 + t * .05;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sp); ctx.scale(s * b, s * b);
+  glow(0, 0, 150, ca, .35 + .5 * lit);
+  for (let layer = 0; layer < 2; layer++) { const L = layer ? .68 : 1, off = layer ? Math.PI / n : 0;
+    for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2 + off, op = eo(prog(k, layer * .25, .8 + layer * .2));
+      ctx.save(); ctx.rotate(an); ctx.scale(1, lerp(.25, 1, op));
+      const g = ctx.createLinearGradient(0, 0, 70 * L, 0); g.addColorStop(0, layer ? cb : mixh(cb, '#000000', .2)); g.addColorStop(1, layer ? ca : mixh(ca, cb, .2)); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(24 * L, -30 * L * (6 / n + .3), 66 * L, -26 * L * (6 / n + .3), 72 * L, 0); ctx.bezierCurveTo(66 * L, 26 * L * (6 / n + .3), 24 * L, 30 * L * (6 / n + .3), 0, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }
+  circ(0, 0, 15, GOLD); for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; circ(Math.cos(an) * 10, Math.sin(an) * 10, 2.4, GOLD2); }
+  ctx.restore();
+}
+function pollen(t, x, y, k) { if (k <= 0 || k >= 1) return; for (let i = 0; i < 18; i++) { const an = h1(i) * Math.PI * 2, r = 40 + eo(k) * (90 + h1(i + 1) * 120); circ(x + Math.cos(an) * r, y + Math.sin(an) * r - k * 40, 2 + h1(i + 2) * 2.5, rgba(GOLD2, 1 - k)); } }
+function motes(t, a) { for (let i = 0; i < 40; i++) { const x = (h1(i) * W + Math.sin(t * .3 + i) * 40), y = ((h1(i + 1) * H - t * 18 * (.4 + h1(i + 2))) % H + H) % H; circ(x, y, 1 + h1(i + 3) * 2, rgba(GOLD2, a * (.2 + .5 * Math.abs(Math.sin(t + i))))); } }
+
+/* ---------- text ---------- */
+function rich(str, x, y, size, font, base, key, kk, maxW) {
+  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  const ws = str.split(' '); let sz = size, wd, tot;
+  for (;;) { ctx.font = `700 ${sz}px ${font}`; wd = ws.map(w => ctx.measureText(w.replace(/\*/g, '')).width); tot = wd.reduce((a, b) => a + b, 0) + sz * .26 * (ws.length - 1); if (tot <= maxW || sz < 30) break; sz -= 2; }
+  let cx = x + tot / 2; ws.forEach((w, i) => { const k = w.includes('*'); ctx.fillStyle = k ? mixh(base, key, kk) : base; if (k && kk > 0) { ctx.shadowColor = rgba(key, .5 * kk); ctx.shadowBlur = 22 * kk; } ctx.fillText(w.replace(/\*/g, ''), cx, y); ctx.shadowBlur = 0; cx -= wd[i] + sz * .26; });
+  ctx.restore();
+}
+function ornament(y, w, a) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = rgba(GOLD, .7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(540 - w, y); ctx.lineTo(540 - 22, y); ctx.moveTo(540 + 22, y); ctx.lineTo(540 + w, y); ctx.stroke();
+  ctx.translate(540, y); ctx.rotate(Math.PI / 4); ctx.strokeRect(-8, -8, 16, 16); ctx.restore(); }
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* ---------- frame ---------- */
+function render(t) {
+  const k = cur(t), outro = prog(t, 46.3, 47.2);
+  // camera: lean gently toward the flower that is opening
+  let zx = 0, zy = 0, z = 1; if (k >= 0 && outro < 1) { const it = ITEMS[k], [fx, fy] = POS(k), f = eio(prog(t, it[1] - .3, it[1] + .5)) * (1 - eio(prog(t, it[2] - .45, it[2] + .1))) * (1 - outro); zx = (CX - fx) * .14 * f; zy = (CY - fy) * .14 * f; z = 1 + .08 * f; }
+  const intro = 1 - eio(prog(t, 2.8, 3.5));
+  ctx.save();
+  const g = ctx.createRadialGradient(CX, CY, 100, CX, CY, 1500); g.addColorStop(0, BG2); g.addColorStop(.5, BG1); g.addColorStop(1, BG0); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  lattice(t, 1);
+  ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX + zx, -CY + zy);
+  // the ring guide: 13 seeds waiting
+  const ringA = eo(prog(t, .3, 1.6)); ctx.strokeStyle = rgba(GOLD, .16 * ringA); ctx.lineWidth = 1.5; ctx.setLineDash([3, 10]); ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  for (let i = 0; i < N; i++) { const [x, y] = POS(i); const on = t >= ITEMS[i][1]; if (!on) circ(x, y, 6 * ringA * eo(prog(t, .4 + i * .08, .9 + i * .08)), rgba(GOLD, .55)); }
+  vine(t);
+  for (let i = 0; i < N; i++) { const it = ITEMS[i], [x, y] = POS(i), bk = prog(t, it[1], it[1] + .9), lit = i === k && outro < 1 ? 1 - prog(t, it[2] - .3, it[2] + .2) : outro * (.5 + .5 * Math.sin(t * 3 + i));
+    flower(x, y, .84 + .06 * Math.sin(t * 1.5 + i), bk, it[6], it[7], it[8], t, lit); pollen(t, x, y, prog(t, it[1], it[1] + 1.2)); }
+  // centre: the count, or the opening question
+  ctx.save(); ctx.textAlign = 'center'; ctx.direction = 'rtl';
+  if (t < 3.5) { const a = eo(prog(t, .05, .6)) * intro; ctx.globalAlpha = a; glow(CX, CY - 30, 320, GOLD, .18);
+    ctx.font = '700 104px Amiri'; ctx.fillStyle = IV; ctx.fillText('تبي الله', CX, CY - 40); ctx.fillStyle = GOLD2; ctx.shadowColor = rgba(GOLD, .6); ctx.shadowBlur = 30; ctx.fillText('يحبّك؟', CX, CY + 80); ctx.shadowBlur = 0; }
+  if (k >= 0 && outro < 1) { const it = ITEMS[k], a = eo(prog(t, it[0], it[0] + .35)) * (1 - prog(t, it[2] - .1, it[2] + .12)) * (1 - outro), pulse = Math.exp(-Math.max(0, t - it[1]) * 3);
+    ctx.globalAlpha = a; glow(CX, CY, 240, it[7], .14 + .2 * pulse);
+    ctx.font = `700 ${190 + 20 * pulse}px Messiri`; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.strokeStyle = rgba(GOLD2, .9); ctx.lineWidth = 3; ctx.strokeText(AR(k + 1), CX, CY - 20);
+    ctx.fillStyle = rgba(GOLD2, .16 + .5 * pulse); ctx.fillText(AR(k + 1), CX, CY - 20);
+    ctx.font = '500 30px Messiri'; ctx.fillStyle = rgba(IV, .6); ctx.fillText('من ١٣', CX, CY + 110); }
+  if (outro > 0) { const a = eo(outro) * (1 - prog(t, END - .5, END)); ctx.globalAlpha = a; ctx.textBaseline = 'alphabetic'; glow(CX, CY, 330, GOLD, .25);
+    ctx.font = '700 120px Messiri'; ctx.fillStyle = GOLD2; ctx.shadowColor = rgba(GOLD, .6); ctx.shadowBlur = 30; ctx.fillText('١٣', CX, CY + 10); ctx.shadowBlur = 0;
+    ctx.font = '700 46px Amiri'; ctx.fillStyle = IV; ctx.fillText('شيئًا يحبّها الله', CX, CY + 90); }
+  ctx.restore();
+  ctx.restore();
+  motes(t, .8);
+  // words, in a fixed block under the wreath
+  ctx.save(); ctx.textAlign = 'center';
+  if (t < 3.45) { const a1 = eo(prog(t, 1.76, 2.2)) * intro; ctx.globalAlpha = a1; rich('*١٣* شيئًا.. في دقيقة', 540, 1420, 66, 'Messiri', IV, GOLD2, 1, 900);
+    ctx.font = 'italic 500 38px Cormorant'; ctx.fillStyle = rgba(IV, .7); ctx.fillText('Thirteen things Allah loves — in one minute', 540, 1490); ctx.globalAlpha = 1; }
+  if (k >= 0 && outro < 1) { const it = ITEMS[k], aA = eo(prog(t, it[0], it[0] + .35)) * (1 - prog(t, it[2] - .1, it[2] + .12)), rise = (1 - eo(prog(t, it[0], it[0] + .4))) * 20;
+    ctx.globalAlpha = aA; rich(it[3], 540, 1360 + rise, 60, 'Messiri', IV, GOLD2, eo(prog(t, it[0] + .3, it[0] + .7)), 920);
+    const aB = eo(prog(t, it[1], it[1] + .4)) * (1 - prog(t, it[2] - .1, it[2] + .12)), riseB = (1 - eo(prog(t, it[1], it[1] + .45))) * 24;
+    ctx.globalAlpha = aB; ornament(1430, 300 * eo(prog(t, it[1], it[1] + .6)), 1); rich(it[4], 540, 1545 + riseB, 82, 'Amiri', IV, GOLD2, eo(prog(t, it[1] + .3, it[1] + .8)), 960);
+    ctx.font = '500 30px Messiri'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(GOLD, .8); ctx.fillText(`[ ${it[5]} ]`, 540, 1618 + riseB); }
+  if (outro > 0) { ctx.globalAlpha = eo(outro) * (1 - prog(t, END - .5, END)); rich('اعمل بها.. وانشرها، ولك *مثلُ* أجرِ من يعمل بها', 540, 1430, 54, 'Messiri', IV, GOLD2, 1, 940); }
+  ctx.restore();
+  // vignette and fade
+  const v = ctx.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .45, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  const fi = 1 - eo(prog(t, 0, .4)); if (fi > 0) { ctx.fillStyle = `rgba(0,0,0,${fi})`; ctx.fillRect(0, 0, W, H); }
+  const o = prog(t, END - .5, END); if (o > 0) { ctx.fillStyle = `rgba(0,0,0,${o})`; ctx.fillRect(0, 0, W, H); }
+}
+window.render = render; window.DURATION = END;
+window.ready = Promise.all(['700 60px Messiri', '500 30px Messiri', '700 60px Amiri', 'italic 500 40px Cormorant'].map(f => document.fonts.load(f))).then(() => document.fonts.ready);
+if (!location.search.includes('render')) window.ready.then(() => { const a = new Audio('final_audio.m4a'); a.play().catch(() => {}); const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % END); requestAnimationFrame(loop); })(); });
+else document.body.classList.add('render');
