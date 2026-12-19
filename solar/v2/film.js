@@ -40,6 +40,7 @@ function scrims(k) {
 const LOGO = Wd.LOGO_IMG;
 function logo(x, y, size, a = 1) { if (!LOGO.naturalWidth) return; at(x, y, 1, a, () => ctx.drawImage(LOGO, -size / 2, -size / 2 * LOGO.naturalHeight / LOGO.naturalWidth, size, size * LOGO.naturalHeight / LOGO.naturalWidth)); }
 function logoBadge(x, y, r, a, t) {
+  if (r < 1) return;
   at(x, y, 1, a, () => {
     const g = ctx.createRadialGradient(0, 0, r * .8, 0, 0, r * 2.1); g.addColorStop(0, 'rgba(252,205,90,.55)'); g.addColorStop(1, 'rgba(252,205,90,0)'); ctx.fillStyle = g; ctx.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
     ctx.save(); ctx.rotate(t * .25);
