@@ -13,4 +13,11 @@ sc=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5]
 for b,f in zip(B,sc): chime(b,f,.025)
 for a in [3.5,6.7,10.13,13.13,16.6,20.33,23.7,26.93,30.3,33.4,36.86,39.7,43.22]: chime(a,1568,.006,4)
 knock(37.05); knock(37.3)
+def thump(at,a=.35,f=55):
+  i=int(at*SR); L=int(.6*SR); k=np.arange(L)/SR; out[i:i+L]+=a*np.sin(2*np.pi*f*k*(1+.6*np.exp(-k*20)))*np.exp(-k*7)
+for at in (.06,.32,.56): thump(at,.3)
+thump(2.72,.35,48)
+def tick(at,a=.05):
+  i=int(at*SR); L=int(.03*SR); k=np.arange(L)/SR; out[i:i+L]+=a*np.sin(2*np.pi*2400*k)*np.exp(-k*180)
+for j in range(13): tick(1.84+j*.12)
 with wave.open('sfx.wav','w') as w: w.setnchannels(1);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(out,-1,1)*32767).astype(np.int16).tobytes())

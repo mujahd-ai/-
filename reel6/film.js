@@ -79,14 +79,25 @@ const DUSK = [[0, mix(G, CH, .3)], [.55, mix(BR, GOLD, .35)], [1, mix(GOLD, IV, 
 /* ===================== shots ===================== */
 // every set is staged 200px higher so the subtitles never sit on the character
 const sh = (s, e, cam, tin, draw) => shot(s, e, cam, tin, (t, p, lt) => { ctx.save(); ctx.translate(0, -200); draw(t, p, lt); ctx.restore(); });
-// 0 · "want Allah to love you?" — a lantern-lit alley at night; he looks up
-sh(0, 3.5, [0, 60, 1.12, 0, 0, 1.0], 'black', (t) => {
-  layer(.2, () => { sky(NIGHT); stars(t, .9, 1000); moon(820, 420, 40, .9); });
-  layer(.5, () => { skyline(1250, mix(G, CH, .6), 3, .7); });
-  layer(1, () => { floor(1380, mix(BR, CH, .6)); for (let i = 0; i < 9; i++) { const k = i / 8; lantern(lerp(120, 960, k), 1180 - Math.sin(k * Math.PI) * 90, .8, t, eo(prog(t, .3 + i * .12, .8 + i * .12))); }
-    ctx.strokeStyle = rgba(BR, .7); ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const k = i / 40; ctx.lineTo(lerp(120, 960, k), 1090 - Math.sin(k * Math.PI) * 90); } ctx.stroke();
-    hero(540, 1560, 430, { f: 1, look: -.35, rim: 1 }); });
-  layer(1.3, () => motes(t, 30, GOLD, .4, [-200, 300, W + 400, 1500], 4, 1, 10));
+// 0 · HOOK — the question lands word by word on a punch-in, "listen" snaps the room silent,
+//     then thirteen scenes flash past while the count races to ١٣.
+const HOOK_W = [[.06, 'تبي'], [.32, 'الله'], [.56, 'يحبّك؟']];
+const MONT = 1.84, MSTEP = .12;
+shot(0, 3.5, [0, 0, 1.0, 0, 0, 1.0], 'cut', (t) => {
+  if (t < MONT) {
+    const punch = 1.35 - .35 * eo(prog(t, 0, .9)) + .04 * Math.exp(-Math.max(0, t - .56) * 8), quiet = eo(prog(t, 1.15, 1.35));
+    CAM.z = punch; CAM.y = 120;
+    layer(.2, () => { sky(NIGHT); stars(t, .9, 1000); });
+    layer(1, () => { ctx.save(); ctx.translate(0, -200); glow(540, 1150, 700, GOLD, .55 - .25 * quiet); lightRays(540, 1080, 18, 900, GOLD, .16 * (1 - quiet), t, Math.PI * 2, 0);
+      floor(1380, mix(BR, CH, .6)); hero(540, 1560, 430, { f: 1, look: -.35, rim: 1 }); ctx.restore(); });
+    if (quiet > 0) { ctx.fillStyle = rgba(CH, .55 * quiet); ctx.fillRect(0, 0, W, H); }
+  } else {
+    // montage: one frame of each scene, a beat apart
+    const j = Math.min(12, Math.floor((t - MONT) / MSTEP)), S = SHOTS[1 + j];
+    renderShot(S, lerp(S.s, S.e, .55));
+    ctx.fillStyle = rgba(CH, .35); ctx.fillRect(0, 0, W, H);
+    const f = 1 - prog(t - MONT - j * MSTEP, 0, .07); if (f > 0) { ctx.fillStyle = rgba(IV, .25 * f); ctx.fillRect(0, 0, W, H); }
+  }
 });
 // 1 · be excellent — he brings a box to an elderly neighbour's lit door
 sh(3.5, 6.7, [-40, 0, 1.0, 30, -20, 1.08], 'fade', (t) => {
@@ -256,11 +267,26 @@ IT.forEach(([a, b, e, ar1, en1, ar2, en2, src, q]) => { SUBS.push([a, b - .06, a
 // top: the count (a gold medallion and a 13-step rule), the source tag, and the opening title
 window.overlay = t => {
   ctx.save(); ctx.textAlign = 'center';
-  // opening title
-  const ta = eo(prog(t, .15, .7)) * (1 - prog(t, 3.2, 3.5)); if (ta > 0) { ctx.globalAlpha = ta; ctx.direction = 'rtl';
-    ctx.fillStyle = vgrad(0, 760, [[0, rgba(CH, .75)], [1, rgba(CH, 0)]]); ctx.fillRect(0, 0, W, 760);
-    ctx.font = '700 104px Amiri'; ctx.fillStyle = IV; ctx.fillText('تبي الله', 540, 330); ctx.fillStyle = GOLD; ctx.shadowColor = rgba(GOLD, .6); ctx.shadowBlur = 26; ctx.fillText('يحبّك؟', 540, 450); ctx.shadowBlur = 0;
-    ctx.globalAlpha = ta * eo(prog(t, 1.76, 2.2)); ctx.font = '700 52px PlexAr'; ctx.fillStyle = IV; ctx.fillText('١٣ شيئًا.. في دقيقة', 540, 545); ctx.direction = 'ltr'; ctx.font = '500 30px PlexEn'; ctx.fillStyle = rgba(IV, .7); ctx.fillText('THIRTEEN THINGS ALLAH LOVES', 540, 600); }
+  // hook text
+  if (t < 3.5) {
+    ctx.direction = 'rtl'; ctx.textBaseline = 'alphabetic';
+    if (t < MONT) {
+      const quiet = eo(prog(t, 1.15, 1.35));
+      ctx.fillStyle = vgrad(0, 900, [[0, rgba(CH, .7)], [1, rgba(CH, 0)]]); ctx.fillRect(0, 0, W, 900);
+      HOOK_W.forEach(([at, w], i) => { const k = prog(t, at, at + .16); if (k <= 0) return; const sc = lerp(1.9, 1, eo(k)), y = [330, 330, 520][i], x = i === 2 ? 540 : (i === 0 ? 700 : 400);
+        ctx.save(); ctx.globalAlpha = Math.min(1, k * 2) * (1 - .75 * quiet); ctx.translate(x, y); ctx.scale(sc, sc); ctx.textAlign = 'center';
+        ctx.font = `700 ${i === 2 ? 190 : 130}px Amiri`; ctx.fillStyle = i === 2 ? GOLD : IV; if (i === 2) { ctx.shadowColor = rgba(GOLD, .8); ctx.shadowBlur = 40; } ctx.fillText(w, 0, 0); ctx.restore(); });
+      const q = prog(t, 1.18, 1.3); if (q > 0) { ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = q; ctx.font = '700 64px PlexAr'; ctx.fillStyle = IV; ctx.fillText('اسمع..', 540, 760);
+        for (let r = 0; r < 3; r++) { const k = prog(t, 1.2 + r * .12, 1.75 + r * .12); if (k > 0 && k < 1) { ctx.strokeStyle = rgba(GOLD, 1 - k); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(540, 740, 60 + k * 260, 0, 7); ctx.stroke(); } } ctx.restore(); }
+    } else {
+      const j = Math.min(12, Math.floor((t - MONT) / MSTEP)), pop = 1 - prog(t - MONT - j * MSTEP, 0, .1);
+      ctx.fillStyle = vgrad(0, 1000, [[0, rgba(CH, .8)], [1, rgba(CH, 0)]]); ctx.fillRect(0, 0, W, 1000);
+      ctx.save(); ctx.textAlign = 'center'; ctx.translate(540, 470); ctx.scale(1 + .12 * pop, 1 + .12 * pop);
+      ctx.font = '700 300px PlexAr'; ctx.fillStyle = j === 12 ? GOLD : IV; ctx.shadowColor = rgba(GOLD, .7); ctx.shadowBlur = j === 12 ? 50 : 20; ctx.fillText(String(j + 1).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), 0, 0); ctx.restore();
+      ctx.textAlign = 'center'; ctx.font = '700 70px PlexAr'; ctx.fillStyle = IV; ctx.fillText('شيئًا يحبّها الله', 540, 620);
+      const d = prog(t, 2.72, 2.86); if (d > 0) { ctx.save(); ctx.translate(540, 745); ctx.scale(lerp(1.6, 1, eo(d)), lerp(1.6, 1, eo(d))); ctx.globalAlpha = d; ctx.font = '700 64px PlexAr'; const tw = ctx.measureText('في دقيقة').width + 60; ctx.fillStyle = GOLD; ctx.fillRect(-tw / 2, -62, tw, 86); ctx.fillStyle = CH; ctx.fillText('في دقيقة', 0, 0); ctx.restore(); }
+    }
+  }
   // counter
   let k = -1; IT.forEach((it, i) => { if (t >= it[0] - .05 && t < 46.3) k = i; });
   if (k >= 0) { const it = IT[k], a = eo(prog(t, 3.4, 3.9)) * (1 - prog(t, 46.2, 46.6)), pop = Math.exp(-Math.max(0, t - it[0]) * 5);
