@@ -11,6 +11,11 @@ def chime(at,f,a,dec=1.8):
 def soft(at,a=.2,f=60):
   k=np.arange(int(.8*SR))/SR; add(at,a*np.sin(2*np.pi*f*k*(1+.4*np.exp(-k*20)))*np.exp(-k*6))
 soft(.1,.22); soft(2.2,.22,52); soft(4.75,.12,70); soft(4.95,.12,66)
-chime(13.55,659.3,.02); chime(11.0,220,.02,1.2); soft(16.4,.15,48)
+def twang(at,a=.12):
+  k=np.arange(int(.35*SR))/SR; add(at,a*np.sin(2*np.pi*(180+40*np.exp(-k*30))*k)*np.exp(-k*14)*(1+.5*np.sin(2*np.pi*9*k)))
+def thud(at,a=.3):
+  k=np.arange(int(.25*SR))/SR; add(at,a*np.sin(2*np.pi*95*k)*np.exp(-k*28)+a*.3*np.convolve(rng.standard_normal(len(k)),np.ones(12)/12,'same')*np.exp(-k*60))
+twang(13.45); thud(13.72); chime(13.75,659.3,.022); twang(14.1); thud(14.6,.12)
+chime(11.0,220,.02,1.2); soft(16.4,.15,48)
 chime(25.9,523.3,.02); chime(26.3,659.3,.016); chime(27.6,392,.022,1.0); chime(28.2,784,.01)
 with wave.open('sfx.wav','w') as w: w.setnchannels(1);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(out,-1,1)*32767).astype(np.int16).tobytes())

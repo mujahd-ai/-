@@ -155,18 +155,31 @@ shot(8.95, 12.48, [1.04, 0, 0, 1.0, 0, 20], (t) => {
   youth(hx, hy, 470, { f: 1, head: lerp(-.05, .35, prog(t, 10.8, 11.3)), aF: [.08, .1], ...(down > 0 && down < 1 ? { lF: [.5, -.6], lB: [-.2, -.3] } : {}) });
   for (let i = 0; i < 14; i++) crowd(-20 + i * 82 + (i % 2) * 20, 1620 + (i % 3) * 30, 380, mix(INK, DUSK, .1), i, t, t < 11 ? 'cheer' : '');
 });
-// 5 · "I am human — I hit, and I miss": stepping stones over still water at dusk
-shot(12.48, 15.12, [1.03, 0, 0, 1.0, 0, 0], (t) => {
-  sky([[0, '#2A2E46'], [.45, '#7C6680'], [.62, '#E3B49A'], [.63, '#6B6079'], [1, '#22263A']]); glow(540, 1000, 520, PEACH, .4);
-  ctx.fillStyle = rgba(INK, .5); ctx.beginPath(); ctx.moveTo(-300, 1010); for (let x = -300; x <= W + 300; x += 60) ctx.lineTo(x, 990 - 50 * Math.sin(x * .006 + 1) - 30 * Math.sin(x * .017)); ctx.lineTo(W + 300, 1010); ctx.fill();
-  for (let i = 0; i < 12; i++) { ctx.strokeStyle = rgba(PEACH, .12 + .08 * Math.sin(t + i)); ctx.lineWidth = 2; ctx.beginPath(); const y = 1050 + i * 40, w = 60 + i * 30; ctx.moveTo(540 - w + Math.sin(t + i) * 20, y); ctx.lineTo(540 + w + Math.sin(t + i) * 20, y); ctx.stroke(); }
-  const ST = [[140, 1500], [380, 1470], [620, 1490], [860, 1470]], lit = prog(t, 13.5, 13.8), miss = prog(t, 14.1, 14.7);
-  ST.forEach(([x, y], i) => { ell(x, y + 6, 100, 22, rgba(INK, .5)); ell(x, y, 96, 20, i === 2 && lit > 0 ? mix('#5B5468', PEACH, lit * .8) : '#5B5468'); if (i === 2 && lit > 0) glow(x, y, 180, PEACH, .5 * lit); });
-  // walk: stone 1 → stone 2 (hit) → reach for stone 3 and slip (miss)
-  const p1 = eio(prog(t, 12.6, 13.6)), x = lerp(380, 620, p1);
-  const slip = miss > 0, rx = 620 + 140 * eo(miss);
-  if (miss > 0) { const r = eo(prog(t, 14.3, 15.1)); ctx.strokeStyle = rgba(CREAM, .6 * (1 - r)); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(745, 1500, 40 + 160 * r, 10 + 40 * r, 0, 0, 7); ctx.stroke(); }
-  youth(slip ? 600 : x, slip ? 1490 : lerp(1470, 1490, p1), 460, slip ? { f: 1, lF: [.6 + .3 * miss, -.1], lB: [-.25, -.2], aF: [1.6 * miss, .2], aB: [-1.2 * miss, .3], lean: -.15 * miss, head: -.1 } : { f: 1, ...WALK((t - 12.6) * 4.4) });
+// 5 · "I am human — I hit, and I miss": an archer at dusk; the first arrow finds the gold, the second flies wide
+const TGT = [850, 1150];
+function target(x, y, r, t, hitAt) { const sh = hitAt && t > hitAt ? Math.sin((t - hitAt) * 40) * 6 * Math.exp(-(t - hitAt) * 6) : 0;
+  ctx.strokeStyle = '#5A4636'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 70, y + 40); ctx.lineTo(x - 110, 1480); ctx.moveTo(x + 70, y + 40); ctx.lineTo(x + 110, 1480); ctx.moveTo(x, y + 60); ctx.lineTo(x + 30, 1480); ctx.stroke();
+  ctx.save(); ctx.translate(x + sh, y); ell(8, 10, r * .34, r, rgba(INK, .35)); ctx.scale(.34, 1);
+  [['#F4EEE4', 1], ['#2E2F3A', .82], ['#3E7CB1', .64], ['#D94A3D', .46], ['#F2C14E', .28], ['#F7DC7A', .12]].forEach(([c, k]) => circ(0, 0, r * k, c));
+  ctx.strokeStyle = rgba(INK, .25); ctx.lineWidth = 3; [1, .82, .64, .46, .28].forEach(k => { ctx.beginPath(); ctx.arc(0, 0, r * k, 0, 7); ctx.stroke(); }); ctx.restore(); }
+function arrowAt(x, y, ang, len = 150, a = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(ang); ctx.strokeStyle = '#E6DCCB'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke(); P([[6, 0], [-14, -8], [-14, 8]], '#BFC3CC'); P([[-len, 0], [-len - 22, -12], [-len + 6, 0], [-len - 22, 12]], PEACH); ctx.restore(); }
+shot(12.48, 15.12, [1.04, 0, 0, 1.0, 0, 0], (t) => {
+  sky([[0, '#2A2E46'], [.45, '#7C6680'], [.62, '#E3B49A'], [.66, '#6B6079'], [1, '#22263A']]); glow(540, 1060, 560, PEACH, .4);
+  ctx.fillStyle = rgba(INK, .45); ctx.beginPath(); ctx.moveTo(-300, 1260); for (let x = -300; x <= W + 300; x += 60) ctx.lineTo(x, 1190 - 60 * Math.sin(x * .006 + 1) - 30 * Math.sin(x * .017)); ctx.lineTo(W + 300, 1260); ctx.fill();
+  ground(1250, '#3D3A52', '#1B1D2B'); for (let i = 0; i < 60; i++) { const x = h1(i) * W, y = 1300 + h1(i * 3) * 400; ctx.strokeStyle = rgba(SAGE, .25); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(t * 2 + i) * 4, y - 14 - h1(i * 5) * 16); ctx.stroke(); }
+  const H1 = 13.72, H2 = 14.35; target(...TGT, 150, t, H1);
+  // two draws: draw1 12.6→13.4, release 13.45; draw2 13.8→14.05, release 14.1
+  const d1 = eio(prog(t, 12.6, 13.35)) * (t < 13.45 ? 1 : 0), d2 = eio(prog(t, 13.8, 14.05)) * (t < 14.1 ? 1 : 0), draw = Math.max(d1, d2);
+  const fig = youth(290, 1480, 500, { f: 1, lF: [.28, -.05], lB: [-.3, -.05], aF: [1.57, 0], aB: [lerp(1.5, -1.45, draw), lerp(0, 2.75, draw)], head: .02, lean: -.03 });
+  const [bx, by] = [fig.AF[2], fig.AF[3]], sx = lerp(bx - 18, fig.AB[2], draw);
+  ctx.strokeStyle = '#6B4A34'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(bx - 30, by - 170); ctx.quadraticCurveTo(bx + 70, by, bx - 30, by + 170); ctx.stroke();
+  ctx.strokeStyle = rgba(CREAM, .7); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 30, by - 170); ctx.lineTo(sx, by); ctx.lineTo(bx - 30, by + 170); ctx.stroke();
+  if (draw > .05) arrowAt(bx + 30, by, 0, bx + 30 - sx);
+  // arrow 1 → the gold
+  const k1 = prog(t, 13.45, H1); if (t >= 13.45) { if (k1 < 1) { const x = lerp(bx + 30, TGT[0] - 2, k1), y = lerp(by, TGT[1], k1) - Math.sin(k1 * Math.PI) * 30; arrowAt(x, y, Math.atan2(TGT[1] - by, TGT[0] - bx) - Math.cos(k1 * Math.PI) * .08); } else { arrowAt(TGT[0] - 2, TGT[1], .03); const f = prog(t, H1, H1 + .6); glow(TGT[0], TGT[1], 200, '#F7DC7A', .7 * (1 - f)); ctx.strokeStyle = rgba('#F7DC7A', .8 * (1 - f)); ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(TGT[0], TGT[1], 40 + 160 * eo(f), 40 + 160 * eo(f), 0, 0, 7); ctx.stroke(); } }
+  // arrow 2 → wide, over the target and into the grass
+  const k2 = prog(t, 14.1, H2 + .25); if (t >= 14.1) { const end = [1030, 1520]; if (k2 < 1) { const x = lerp(bx + 30, end[0], k2), y = lerp(by, end[1], k2 * k2) - Math.sin(k2 * Math.PI) * 330, dx = (end[0] - bx), dy = (end[1] - by) * 2 * k2 - Math.cos(k2 * Math.PI) * Math.PI * 330; arrowAt(x, y, Math.atan2(dy, dx)); } else arrowAt(end[0], end[1], 1.1, 110); }
+  const m = prog(t, 14.55, 15.1); if (m > 0) { ctx.save(); ctx.globalAlpha = .6 * (1 - m); ctx.strokeStyle = CREAM; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(1030, 1520, 20 + 60 * m, 6 + 14 * m, 0, 0, 7); ctx.stroke(); ctx.restore(); }
 });
 // 6 · "I overcome Satan, and he overcomes me": a rope pulled toward the light; the other end lost in dark smoke
 shot(15.12, 17.88, [1.0, 0, 0, 1.03, 0, 0], (t) => {
@@ -245,22 +258,30 @@ const SUBS = [
   [25.72, 27.3, 'فادعوا لي *بالهداية*', 'pray that I am guided.'],
 ];
 function words(t) {
-  const s = SUBS.find(S => t >= S[0] - .05 && t < S[1] + .35); if (!s) return;
-  const a = eo(prog(t, s[0], s[0] + .35)) * (1 - prog(t, s[1], s[1] + .3));
-  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-  const parts = s[2].split('*'); ctx.font = '700 76px Amiri'; const ws = parts.map(p => ctx.measureText(p).width), tot = ws.reduce((x, y) => x + y, 0), sc = Math.min(1, 940 / tot);
-  ctx.translate(540, 300 + (1 - a) * 14); ctx.scale(sc, sc); ctx.shadowColor = rgba(INK, .7); ctx.shadowBlur = 24; let x = tot / 2;
-  parts.forEach((p, i) => { ctx.fillStyle = i % 2 ? PEACH : CREAM; ctx.textAlign = 'right'; ctx.fillText(p, x, 0); x -= ws[i]; });
+  const s = SUBS.find(S => t >= S[0] - .05 && t < S[1] + .4); if (!s) return;
+  const out = prog(t, s[1], s[1] + .35);
+  // Arabic: word-by-word, rising out of a soft blur
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.font = '700 84px Ar2';
+  const ws = s[2].split(' ').map(w => ({ s: w.replace(/\*/g, ''), hi: w.includes('*') })); ws.forEach(w => w.w = ctx.measureText(w.s).width);
+  const sp = 24, tot = ws.reduce((a, w) => a + w.w, 0) + sp * (ws.length - 1), sc = Math.min(1, 960 / tot); let x = 540 + tot * sc / 2;
+  ws.forEach((w, i) => { const k = eo(prog(t, s[0] + i * .09, s[0] + i * .09 + .5)); if (k > 0) { ctx.save(); ctx.globalAlpha = k * (1 - out); const bl = (1 - k) * 10 + out * 8; if (bl > .3) ctx.filter = `blur(${bl.toFixed(1)}px)`;
+    ctx.translate(x - w.w * sc / 2, 290 + (1 - k) * 26 - out * 16); ctx.scale(sc, sc); ctx.textAlign = 'center'; ctx.shadowColor = rgba(INK, .75); ctx.shadowBlur = 28; ctx.fillStyle = w.hi ? PEACH : CREAM; ctx.fillText(w.s, 0, 0); ctx.restore(); }
+    x -= (w.w + sp) * sc; });
   ctx.restore();
-  ctx.save(); ctx.globalAlpha = a * .8; ctx.font = 'italic 500 38px En'; ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .75); ctx.shadowColor = rgba(INK, .7); ctx.shadowBlur = 16; ctx.fillText(s[3], 540, 385); ctx.restore();
+  // ornament: thin lines with a small diamond
+  const o = eo(prog(t, s[0] + .25, s[0] + .8)) * (1 - out); if (o > 0) { ctx.save(); ctx.globalAlpha = o; ctx.fillStyle = rgba(PEACH, .75); const L = 120 * o; ctx.fillRect(540 - 22 - L, 379, L, 2); ctx.fillRect(540 + 22, 379, L, 2); ctx.translate(540, 380); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore(); }
+  // English: larger, airy
+  const e = eo(prog(t, s[0] + .35, s[0] + .9)) * (1 - out); if (e > 0) { ctx.save(); ctx.globalAlpha = e; ctx.font = 'italic 500 54px En'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; ctx.letterSpacing = '1.5px';
+    const w = ctx.measureText(s[3]).width, k = Math.min(1, 980 / w); ctx.translate(540, 462 + (1 - e) * 12); ctx.scale(k, k); ctx.fillStyle = rgba(CREAM, .88); ctx.shadowColor = rgba(INK, .8); ctx.shadowBlur = 18; ctx.fillText(s[3], 0, 0); ctx.restore(); }
 }
 function verse(t) {
   const a = eo(prog(t, 27.6, 28.4)) * (1 - prog(t, END - .7, END)); if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-  ctx.font = '500 34px Ar2'; ctx.fillStyle = rgba(CREAM, .7); ctx.fillText('قال الله تعالى', 540, 230);
+  ctx.font = '500 34px Ar2'; ctx.fillStyle = rgba(CREAM, .7); ctx.fillText('قال الله تعالى', 540, 215);
   ctx.font = '700 84px Amiri'; ctx.fillStyle = CREAM; ctx.shadowColor = rgba(INK, .6); ctx.shadowBlur = 24; ctx.fillText('رَبَّنَا لَا تُزِغْ قُلُوبَنَا', 540, 330); ctx.fillText('بَعْدَ إِذْ هَدَيْتَنَا', 540, 440); ctx.shadowBlur = 0;
-  ctx.font = 'italic 500 36px En'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .75); ctx.fillText('“Our Lord, let not our hearts swerve after You have guided us.”', 540, 535);
-  ctx.font = '500 30px Ar2'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(PEACH, .85); ctx.fillText('[ آل عمران: ٨ ]', 540, 595); ctx.restore();
+  ctx.fillStyle = rgba(PEACH, .75); ctx.fillRect(398, 539, 120, 2); ctx.fillRect(562, 539, 120, 2); ctx.save(); ctx.translate(540, 540); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+  ctx.font = 'italic 500 50px En'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .88); ctx.fillText('“Our Lord, let not our hearts swerve', 540, 620); ctx.fillText('after You have guided us.”', 540, 684);
+  ctx.font = '500 32px Ar2'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(PEACH, .85); ctx.fillText('[ آل عمران: ٨ ]', 540, 760); ctx.restore();
 }
 
 /* ===================== frame ===================== */
@@ -278,7 +299,7 @@ function render(t) {
   if (nx && t > nx.s - XF && nx.s > 1.96 && nx.s !== 1.96) { drawShot(nx, t, octx); mctx.save(); mctx.globalAlpha = ss(prog(t, nx.s - XF, nx.s)); mctx.drawImage(OFF, 0, 0); mctx.restore(); }
   ctx = mctx; ctx.setTransform(1, 0, 0, 1, 0, 0);
   // top shade for the words
-  ctx.fillStyle = vg(0, 700, [[0, rgba(INK, .65)], [1, rgba(INK, 0)]]); ctx.fillRect(0, 0, W, 700);
+  ctx.fillStyle = vg(0, 820, [[0, rgba(INK, .7)], [.6, rgba(INK, .35)], [1, rgba(INK, 0)]]); ctx.fillRect(0, 0, W, 820);
   words(t); verse(t);
   const v = ctx.createRadialGradient(540, 960, 520, 540, 960, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalAlpha = .05; ctx.globalCompositeOperation = 'overlay'; const ox = Math.floor(h1(Math.floor(t * 24)) * 512), oy = Math.floor(h1(Math.floor(t * 24) + 9) * 512); ctx.translate(-ox, -oy); ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W + 512, H + 512); ctx.restore();
