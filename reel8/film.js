@@ -1,7 +1,7 @@
 /* أتأرجح بين ذنب واستقامة — a calm, cinematic look: dusk mauve, peach light, mist and soft rain. A new character: a young man in a camel coat. */
 const MAIN = document.getElementById('c'), mctx = MAIN.getContext('2d'); let ctx = mctx;
 const OFF = document.createElement('canvas'); OFF.width = 1080; OFF.height = 1920; const octx = OFF.getContext('2d');
-const W = 1080, H = 1920, END = 30.8; window.DURATION = END;
+const W = 1080, H = 1920, END = 32.5; window.DURATION = END;
 const INK = '#12151F', DUSK = '#262B40', SLATE = '#3A4058', MAUVE = '#5E4E66', ROSE = '#B48A8C', PEACH = '#F2C6A0', CREAM = '#F6EEE3', SAGE = '#8FA597', MIST = '#AEB4C8';
 const COAT = '#A8825F', TR = '#3A3F55', SHOE = '#E9E4DC', SKIN = '#3E3137', HAIR = '#1C181B';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), prog = (t, s, e) => clamp((t - s) / (e - s)), lerp = (a, b, x) => a + (b - a) * x;
@@ -145,15 +145,36 @@ shot(5.75, 8.95, [1.0, 0, 0, 1.04, 0, 0], (t) => {
   ctx.restore();
 });
 // 4 · "if you think me a role model — no, by my Lord, I'm not fit for it": a pedestal that cracks
-shot(8.95, 12.48, [1.04, 0, 0, 1.0, 0, 20], (t) => {
-  sky([[0, '#151925'], [1, '#262B40']]); lightCone(540, 0, 60, 260, 1100, PEACH, .22);
-  const crack = prog(t, 10.9, 11.4), down = eio(prog(t, 11.5, 12.3));
-  ctx.fillStyle = vg(1000, 1500, [[0, '#8C8796'], [1, '#4E4A5C']]); ctx.fillRect(400, 1030, 280, 430); ctx.fillStyle = '#9C97A6'; ctx.fillRect(380, 1000, 320, 40); ctx.fillRect(380, 1450, 320, 40);
-  ctx.save(); ctx.font = '700 96px Amiri'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(INK, .6); ctx.fillText('قدوة', 540, 1280); ctx.restore();
-  if (crack > 0) { ctx.strokeStyle = rgba(INK, .9); ctx.lineWidth = 4; ctx.beginPath(); const pts = [[560, 1000], [520, 1090], [570, 1170], [510, 1260], [555, 1340], [500, 1450]]; const n = crack * (pts.length - 1); ctx.moveTo(...pts[0]); for (let i = 1; i <= Math.ceil(n); i++) { const a = pts[i - 1], b = pts[i], q = Math.min(1, n - i + 1); ctx.lineTo(lerp(a[0], b[0], q), lerp(a[1], b[1], q)); } ctx.stroke(); }
-  const hx = lerp(540, 790, down), hy = lerp(1000, 1490, down) - Math.sin(down * Math.PI) * 90;
-  youth(hx, hy, 470, { f: 1, head: lerp(-.05, .35, prog(t, 10.8, 11.3)), aF: [.08, .1], ...(down > 0 && down < 1 ? { lF: [.5, -.6], lB: [-.2, -.3] } : {}) });
-  for (let i = 0; i < 14; i++) crowd(-20 + i * 82 + (i % 2) * 20, 1620 + (i % 3) * 30, 380, mix(INK, DUSK, .1), i, t, t < 11 ? 'cheer' : '');
+shot(8.95, 12.48, [1.06, 0, 30, 1.0, 0, 0], (t) => {
+  sky([[0, '#12151F'], [.7, '#232739'], [1, '#2B2F44']]); lightCone(540, -100, 70, 300, 1500, PEACH, .2 + .06 * Math.sin(t * 2)); motes(t, 30, PEACH, .4, [330, 300, 420, 1100]);
+  ground(1500, '#262A3C', '#14161F'); ell(540, 1505, 330, 40, rgba(PEACH, .14));
+  const up = eio(prog(t, 9.05, 10.0)), crack = prog(t, 10.85, 11.35), sink = eio(prog(t, 11.35, 12.4)), down = eio(prog(t, 11.45, 12.2));
+  const colH = 470 * up * (1 - .12 * sink), top = 1440 - colH;
+  // base steps
+  ctx.fillStyle = '#5E5A6E'; ctx.fillRect(330, 1468, 420, 34); ctx.fillStyle = '#6E6A80'; ctx.fillRect(360, 1440, 360, 30); ctx.fillStyle = rgba(CREAM, .18); ctx.fillRect(330, 1468, 420, 3); ctx.fillRect(360, 1440, 360, 3);
+  if (colH > 2) {
+    ctx.save(); ctx.beginPath(); ctx.rect(390, top, 300, colH); ctx.clip();
+    const g = ctx.createLinearGradient(390, 0, 690, 0); g.addColorStop(0, '#5C586C'); g.addColorStop(.35, '#A9A4B6'); g.addColorStop(.6, '#C9C3D2'); g.addColorStop(1, '#6A6579'); ctx.fillStyle = g; ctx.fillRect(390, top, 300, colH);
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = rgba(INK, .08); ctx.fillRect(408 + i * 40, top, 10, colH); }
+    // engraved, gold
+    const gl = prog(t, 9.6, 10.2) * (1 - crack * .7); ctx.font = '700 118px Ar2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+    ctx.fillStyle = rgba(INK, .35); ctx.fillText('قدوة', 543, top + colH * .5 + 4); ctx.fillStyle = mix('#8E7A5A', '#F2CF8C', gl); ctx.shadowColor = rgba('#F2CF8C', .7 * gl); ctx.shadowBlur = 30 * gl; ctx.fillText('قدوة', 540, top + colH * .5);
+    ctx.restore();
+    // capital
+    ctx.fillStyle = '#B9B3C4'; ctx.fillRect(370, top - 34, 340, 36); ctx.fillStyle = '#D3CDDC'; ctx.fillRect(370, top - 34, 340, 5); ctx.fillStyle = '#8E8A9C'; ctx.fillRect(385, top - 4, 310, 8);
+    if (crack > 0) { ctx.strokeStyle = rgba(INK, .95); ctx.lineWidth = 5; ctx.lineJoin = 'miter'; const pts = [[566, top - 34], [528, top + 40], [574, top + colH * .3], [512, top + colH * .5], [560, top + colH * .7], [518, top + colH]]; const n = crack * (pts.length - 1);
+      ctx.beginPath(); ctx.moveTo(...pts[0]); for (let i = 1; i <= Math.ceil(n); i++) { const p0 = pts[i - 1], p1 = pts[i], q = Math.min(1, n - i + 1); ctx.lineTo(lerp(p0[0], p1[0], q), lerp(p0[1], p1[1], q)); } ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(574, top + colH * .3); ctx.lineTo(620, top + colH * .36); ctx.moveTo(512, top + colH * .5); ctx.lineTo(460, top + colH * .46); ctx.stroke();
+      for (let i = 0; i < 10; i++) { const k = prog(t, 10.9 + i * .05, 11.7 + i * .05); if (k <= 0 || k >= 1) continue; ctx.fillStyle = '#9C97A6'; ctx.fillRect(520 + (h1(i) - .5) * 160 + (h1(i * 3) - .5) * 120 * k, top + colH * h1(i * 5) + k * k * 600, 9, 7); } }
+  }
+  // him: carried up, head bowing at the crack, then stepping down to the ground
+  const hx = lerp(540, 800, down), hy = (down > 0 ? lerp(top - 34, 1500, down) - Math.sin(down * Math.PI) * 110 : top - 34);
+  youth(hx, hy, 440, { f: 1, head: lerp(-.08, .35, prog(t, 10.8, 11.3)), aF: [.08, .1], noShadow: down < .95, ...(down > 0 && down < 1 ? { lF: [.55, -.7], lB: [-.25, -.35] } : {}) });
+  // the crowd: two rows on each side, turned toward him
+  const mode = t < 10.95 ? 'cheer' : '', cs = eo(prog(t, 8.95, 9.4));
+  [[0, 1530, 330, mix(INK, DUSK, .45)], [1, 1640, 400, mix(INK, DUSK, .12)]].forEach(([row, y, hh, col]) => { for (let i = 0; i < 4; i++) { const xl = (row ? 40 : 30) + i * (row ? 78 : 70), xr = W - xl; const g = row * 10 + i;
+    figure(xl - (1 - cs) * 200, y, hh * (.92 + h1(g) * .12), { f: 1, sil: col, noShadow: 1, rim: 0, hijab: g % 3 === 1 ? col : null, ...(mode ? { aF: [2.5 + .25 * Math.sin(t * 5 + g), .15], aB: [2.3 - .2 * Math.sin(t * 5 + g), .2] } : { aF: [.1, .1] }) });
+    figure(xr + (1 - cs) * 200, y, hh * (.92 + h1(g + 7) * .12), { f: -1, sil: col, noShadow: 1, rim: 0, hijab: g % 3 === 2 ? col : null, ...(mode ? { aF: [2.5 + .25 * Math.sin(t * 5 + g + 1), .15], aB: [2.3 - .2 * Math.sin(t * 5 + g + 2), .2] } : { aF: [.1, .1] }) }); } });
 });
 // 5 · "I am human — I hit, and I miss": an archer at dusk; the first arrow finds the gold, the second flies wide
 const TGT = [850, 1150];
@@ -227,19 +248,20 @@ shot(22.9, 25.65, [1.06, 0, 0, 1.0, 0, 0], (t) => {
   rain(t, .28); for (let i = 0; i < 10; i++) { const r = ((t * 1.3 + h1(i)) % 1); ctx.strokeStyle = rgba(MIST, .3 * (1 - r)); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h1(i * 3) * W, 1450 + h1(i * 5) * 300, 10 + 40 * r, 3 + 10 * r, 0, 0, 7); ctx.stroke(); }
 });
 // 11 · "pray that I am guided": the light finds him; he rises; the path lights up toward a mosque at dawn
-shot(25.65, 31, [1.0, 0, 0, 1.08, 0, -60], (t) => {
-  const dawn = eio(prog(t, 26.2, 28.5)), rise = eio(prog(t, 25.9, 26.8)), walk = prog(t, 27, 31);
+shot(25.65, END + 1, [1.0, 0, 0, 1.06, 0, 40], (t) => {
+  const dawn = eio(prog(t, 26.2, 28.5)), rise = eio(prog(t, 25.9, 26.8)), walk = eio(prog(t, 27.2, 30.6)), close = eio(prog(t, 30.2, 31.6));
   sky([[0, mix('#151925', '#3B3A58', dawn)], [.55, mix('#232839', '#C99A92', dawn)], [.7, mix('#232839', '#F2C6A0', dawn)], [1, mix(INK, '#2A2638', dawn)]]);
-  glow(540, 1080, 600, PEACH, .5 * dawn); mosque(540, 1100, .5, mix(INK, '#4B3E55', dawn * .5), dawn);
+  glow(540, 1080, 600 + 200 * close, PEACH, .5 * dawn + .25 * close); mosque(540, 1100, .5, mix(INK, '#4B3E55', dawn * .5), dawn + close * .4);
   ground(1100, mix('#1D2131', '#4A3E52', dawn), INK); ctx.save(); ctx.globalAlpha = 1 - prog(t, 26.6, 27.2); ctx.fillStyle = '#2C3044'; ctx.fillRect(-300, 1350, W + 600, 130); ctx.restore();
-  // the path, lit stone by stone
   for (let i = 0; i < 9; i++) { const k = i / 8, y = lerp(1700, 1110, Math.pow(k, .55)), sw = lerp(150, 14, Math.pow(k, .55)), on = prog(t, 26.0 + i * .14, 26.4 + i * .14); ell(540, y, sw, sw * .22, on > 0 ? rgba(PEACH, .25 + .6 * on) : rgba(INK, .4)); if (on > 0) glow(540, y, sw * 2, PEACH, .3 * on); }
   lightCone(540, 0, 50, 220, 1400, CREAM, .18 * (1 - dawn * .6) * prog(t, 25.7, 26.1));
   ctx.save(); ctx.globalAlpha = 1 - dawn; rain(t, .25 * (1 - prog(t, 25.8, 26.6))); ctx.restore();
-  if (walk <= 0) youth(560, 1480, 520, CROUCH(rise));
-  else { const s = lerp(1, .22, eo(walk)), y = lerp(1480, 1180, eo(walk)); youth(540, y, 520 * s, { f: -1, ...WALK(t * 4), rim: 0, sil: mix(INK, '#2A2638', .3) }); }
+  motes(t, 30, PEACH, .45 * dawn, [200, 700, 680, 900]);
+  if (t < 27.2) youth(560, 1480, 520, CROUCH(rise));
+  else { // the same man, walking up the lit path — smaller with distance, fading into the mosque's light at the very end
+    const s = lerp(1, .2, walk), y = lerp(1480, 1135, walk), x = lerp(560, 540, walk);
+    ctx.save(); ctx.globalAlpha = 1 - prog(t, 30.4, 31.2); youth(x, y, 520 * s, { f: -1, ...(walk < .995 ? WALK((t - 27.2) * 4.2) : {}), head: -.05, rimCol: PEACH }); ctx.restore(); }
 });
-
 /* ===================== words (top, quiet) ===================== */
 const SUBS = [
   [0.05, 1.75, 'ويراني البعضُ *ملتزمًا*', 'Some see me as devout,'],
@@ -275,15 +297,25 @@ function words(t) {
     const w = ctx.measureText(s[3]).width, k = Math.min(1, 980 / w); ctx.translate(540, 462 + (1 - e) * 12); ctx.scale(k, k); ctx.fillStyle = rgba(CREAM, .88); ctx.shadowColor = rgba(INK, .8); ctx.shadowBlur = 18; ctx.fillText(s[3], 0, 0); ctx.restore(); }
 }
 function verse(t) {
-  const a = eo(prog(t, 27.6, 28.4)) * (1 - prog(t, END - .7, END)); if (a <= 0) return;
-  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-  ctx.font = '500 34px Ar2'; ctx.fillStyle = rgba(CREAM, .7); ctx.fillText('قال الله تعالى', 540, 215);
-  ctx.font = '700 84px Amiri'; ctx.fillStyle = CREAM; ctx.shadowColor = rgba(INK, .6); ctx.shadowBlur = 24; ctx.fillText('رَبَّنَا لَا تُزِغْ قُلُوبَنَا', 540, 330); ctx.fillText('بَعْدَ إِذْ هَدَيْتَنَا', 540, 440); ctx.shadowBlur = 0;
-  ctx.fillStyle = rgba(PEACH, .75); ctx.fillRect(398, 539, 120, 2); ctx.fillRect(562, 539, 120, 2); ctx.save(); ctx.translate(540, 540); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore();
-  ctx.font = 'italic 500 50px En'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .88); ctx.fillText('“Our Lord, let not our hearts swerve', 540, 620); ctx.fillText('after You have guided us.”', 540, 684);
-  ctx.font = '500 32px Ar2'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(PEACH, .85); ctx.fillText('[ آل عمران: ٨ ]', 540, 760); ctx.restore();
+  const t0 = 27.55, out = prog(t, END - .8, END); if (t < t0) return;
+  const fade = (s0, d = .6) => eo(prog(t, t0 + s0, t0 + s0 + d)) * (1 - out);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // label
+  ctx.globalAlpha = fade(0); ctx.direction = 'rtl'; ctx.font = '500 36px Ar2'; ctx.fillStyle = rgba(PEACH, .9); ctx.fillText('قال الله تعالى', 540, 200);
+  ctx.fillStyle = rgba(PEACH, .5); ctx.fillRect(330, 199, 90, 2); ctx.fillRect(660, 199, 90, 2);
+  // the verse, word by word
+  const L = [['رَبَّنَا', 'لَا', 'تُزِغْ', 'قُلُوبَنَا'], ['بَعْدَ', 'إِذْ', 'هَدَيْتَنَا']]; let wi = 0;
+  ctx.font = '700 98px Amiri';
+  L.forEach((line, li) => { const ws = line.map(w => ctx.measureText(w).width), sp = 34, tot = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); let x = 540 + tot / 2; const y = 330 + li * 140;
+    line.forEach((w, i) => { const k = fade(.3 + wi * .16, .7); wi++; if (k > 0) { ctx.save(); ctx.globalAlpha = k; if (k < .98) ctx.filter = `blur(${((1 - k) * 10).toFixed(1)}px)`; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = CREAM; ctx.shadowColor = rgba(INK, .7); ctx.shadowBlur = 26; ctx.fillText(w, x - ws[i] / 2, y + (1 - k) * 20); ctx.restore(); } x -= ws[i] + sp; }); });
+  // brackets
+  const kb = fade(.2, .8); ctx.globalAlpha = kb; ctx.font = '700 100px Amiri'; ctx.fillStyle = rgba(PEACH, .8); ctx.direction = 'ltr'; ctx.fillText('﴿', 945, 395); ctx.fillText('﴾', 135, 395);
+  // divider + translation + reference
+  ctx.globalAlpha = fade(1.6); ctx.fillStyle = rgba(PEACH, .75); const dl = 130 * eo(prog(t, t0 + 1.6, t0 + 2.3)); ctx.fillRect(518 - dl, 559, dl, 2); ctx.fillRect(562, 559, dl, 2); ctx.save(); ctx.translate(540, 560); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+  ctx.globalAlpha = fade(1.9, .8); ctx.font = 'italic 500 52px En'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .9); ctx.shadowColor = rgba(INK, .7); ctx.shadowBlur = 16; ctx.fillText('“Our Lord, let not our hearts swerve', 540, 645); ctx.fillText('after You have guided us.”', 540, 712); ctx.shadowBlur = 0;
+  ctx.globalAlpha = fade(2.4); ctx.font = '600 34px Ar2'; ctx.direction = 'rtl'; ctx.fillStyle = rgba(PEACH, .9); ctx.fillText('سورة آل عمران · الآية ٨', 540, 785);
+  ctx.restore();
 }
-
 /* ===================== frame ===================== */
 const grain = document.createElement('canvas'); grain.width = grain.height = 512; { const g = grain.getContext('2d'), id = g.createImageData(512, 512); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0); }
 const XF = .4; // crossfade
