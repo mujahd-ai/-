@@ -177,20 +177,19 @@ shot(56.5, END + 1, [1.0, 0, 0, 1.06, 0, 40], (t) => { const d = eio(prog(t, 56.
 
 /* ===================== words ===================== */
 const SUBS = [
-  [0.16, 2.2, 'يقولُ *ﷺ*', 'The Prophet ﷺ said:'],
   [2.6, 6.3, 'إنّ الله *يضحكُ* من رجلين', 'Allah laughs at two men —'],
-  [6.48, 9.9, 'وفي روايةٍ: *يَعجَبُ* من رجلين', 'in another narration: He marvels at two men.'],
+  [6.48, 9.9, 'وفي روايةٍ: *يَعجَبُ* اللهُ من رجلين', 'in another narration: He marvels at two men.'],
   [10.16, 11.45, 'ممّا *يُعجِبُ* الله', 'Among what makes Allah marvel,'],
   [11.64, 13.75, 'ممّا يُضحِكُ الله *جلّ جلاله*', 'what makes Allah, Exalted is He, laugh:'],
-  [13.96, 16.7, 'قال: *رجلٌ*.. رجل', 'A man… a man'],
+  [13.96, 16.7, 'قال: *رجلٌ*..', 'He said: a man…'],
   [17.04, 18.8, 'قامَ من *فراشه*', 'who rose from his bed'],
   [19.08, 22.6, 'ووطائه في *ليلةٍ باردة*', 'and his covers, on a cold night.'],
-  [23.04, 24.4, 'تركَ *لذّة*', 'He left a pleasure,'],
+  [23.04, 24.4, 'تركَ *لذّته*', 'He left his pleasure,'],
   [24.6, 25.95, 'تركَ *دفأه*', 'he left his warmth,'],
   [26.08, 27.5, 'تركَ *فراشه*', 'he left his bed,'],
   [27.6, 29.15, 'تركَ *راحته*', 'he left his rest,'],
   [29.32, 32.1, 'فقامَ فتوضّأ ثمّ *صلّى*', 'and he rose, made wudu, then prayed.'],
-  [32.52, 34.8, 'يقولُ الله — وهو *العالمُ* به —', 'Allah says — and He knows him best —'],
+  [32.52, 34.8, 'يقولُ الله وهو *أعلمُ* به', 'Allah says — and He knows him best:'],
   [35.12, 37.9, 'ماذا يريدُ هذا الرجلُ *أن يصنع*؟', '“What does this man want by this?”'],
   [38.2, 39.85, 'فتقولُ *الملائكة*', 'The angels say:'],
   [39.96, 43.75, 'يا ربّ، يرجو ما عندك *من الجنّة*', '“O Lord, he hopes for what You have of Paradise,'],
@@ -216,7 +215,12 @@ function words(t) {
 }
 function verse(t) { // the big moments: the hook chip, «أُشهِدُكم», and the closing card
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const hk = eo(prog(t, .35, .8)) * (1 - prog(t, 2.2, 2.5)); if (hk > 0) { ctx.globalAlpha = hk; ctx.font = '600 38px Ar2'; ctx.direction = 'rtl'; const s = 'ليلةٌ باردة  ·  ٣:٤٧ ص', w = ctx.measureText(s).width + 70; ctx.fillStyle = rgba(NIGHT, .55); ctx.strokeStyle = rgba(ICE, .55); ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(540 - w / 2, 520, w, 70, 35); ctx.fill(); ctx.stroke(); ctx.fillStyle = ICE; ctx.fillText(s, 540, 557); }
+  // the opening title — plain and clear: what this hadith is about
+  const ho = 1 - prog(t, 2.25, 2.55); if (t < 2.6 && ho > 0) { ctx.direction = 'rtl'; ctx.globalAlpha = ho; ctx.fillStyle = vg(0, 820, [[0, rgba(NIGHT, .75)], [.75, rgba(NIGHT, .55)], [1, rgba(NIGHT, 0)]]); ctx.fillRect(0, 0, W, 820);
+    const l0 = eo(prog(t, .1, .5)); ctx.globalAlpha = l0 * ho; ctx.font = '600 40px Ar2'; ctx.fillStyle = rgba(ICE, .85); ctx.fillText('حديثٌ نبويّ', 540, 250); ctx.fillStyle = rgba(AMBER, .6); ctx.fillRect(360, 249, 70, 2); ctx.fillRect(650, 249, 70, 2);
+    const l1 = eo(prog(t, .25, .8)); ctx.save(); ctx.globalAlpha = l1 * ho; if (l1 < .98) ctx.filter = `blur(${((1 - l1) * 10).toFixed(1)}px)`; ctx.font = '700 120px Ar2'; ctx.fillStyle = CREAM; ctx.shadowColor = rgba(NIGHT, .85); ctx.shadowBlur = 30; ctx.fillText('يَعجَبُ اللهُ', 540, 380 + (1 - l1) * 24); ctx.restore();
+    const l2 = prog(t, .75, 1.0); if (l2 > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, l2 * 2) * ho; ctx.translate(540, 530); const sc = lerp(1.35, 1, eo(l2)); ctx.scale(sc, sc); ctx.font = '700 140px Ar2'; ctx.fillStyle = AMBER; ctx.shadowColor = rgba(AMBER, .7); ctx.shadowBlur = 40; ctx.fillText('من رجلَين', 0, 0); ctx.restore(); }
+    const l3 = eo(prog(t, 1.2, 1.7)); ctx.globalAlpha = l3 * ho; ctx.font = 'italic 500 52px En'; ctx.direction = 'ltr'; ctx.fillStyle = rgba(CREAM, .9); ctx.fillText('Allah marvels at two men', 540, 660); ctx.globalAlpha = 1; }
   const a = eo(prog(t, 51.92, 52.5)) * (1 - prog(t, 53.85, 54.2)); if (a > 0) { ctx.globalAlpha = a; ctx.save(); ctx.translate(540, 640); const s = lerp(1.25, 1, eo(prog(t, 51.92, 52.7))); ctx.scale(s, s); if (a < .98) ctx.filter = `blur(${((1 - a) * 12).toFixed(1)}px)`;
     ctx.font = '700 190px Amiri'; ctx.direction = 'rtl'; ctx.fillStyle = CANDLE; ctx.shadowColor = rgba(AMBER, .9); ctx.shadowBlur = 60; ctx.fillText('أُشهِدُكم', 0, 0); ctx.restore();
     ctx.font = '700 64px Ar2'; ctx.fillStyle = CREAM; ctx.direction = 'rtl'; ctx.shadowColor = rgba(NIGHT, .8); ctx.shadowBlur = 20; ctx.fillText('أنّي..', 540, 830); ctx.shadowBlur = 0; }
