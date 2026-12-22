@@ -81,6 +81,9 @@ def glassmat(tint='#dfe8ea', refl=1.45):
     o = nt.nodes.new('ShaderNodeOutputMaterial'); mx = nt.nodes.new('ShaderNodeMixShader'); f = nt.nodes.new('ShaderNodeFresnel')
     f.inputs[0].default_value = refl; t = nt.nodes.new('ShaderNodeBsdfTransparent'); t.inputs[0].default_value = hexc(tint)
     g = nt.nodes.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value = .02
+    # the Fresnel node inverts the IOR on back faces (black total reflection on thin panes), so undo that
+    ge = nt.nodes.new('ShaderNodeNewGeometry'); ma = nt.nodes.new('ShaderNodeMath'); ma.operation = 'MULTIPLY_ADD'; ma.inputs[1].default_value = 1 / refl - refl; ma.inputs[2].default_value = refl
+    nt.links.new(ge.outputs['Backfacing'], ma.inputs[0]); nt.links.new(ma.outputs[0], f.inputs[0])
     nt.links.new(f.outputs[0], mx.inputs[0]); nt.links.new(t.outputs[0], mx.inputs[1]); nt.links.new(g.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs[0])
     return m
 
@@ -178,7 +181,7 @@ def villa(parent=None):
     room = M['inner']
     bx(-8.4, 8.4, -7.6, 6, -.35, 0, M['stone'], g, .05)
     # ground volume
-    bx(-5.2, 3.2, -2.6, 3.6, 2.85, 3.15, P, g); bx(-5.2, -4.95, -2.6, 3.6, 0, 2.85, P, g); bx(-5.2, 3.2, 3.35, 3.6, 0, 2.85, P, g); bx(2.95, 3.2, -2.6, 3.6, 0, 2.85, P, g)
+    bx(-5.2, 3.2, -2.6, 3.6, 2.85, 3.15, P, g); bx(-5.2, -4.95, -2.6, 3.6, 0, 2.85, P, g); bx(-4.95, 2.95, 3.35, 3.6, 0, 2.85, P, g); bx(2.95, 3.2, -2.6, 3.6, 0, 2.85, P, g)
     bx(.7, .9, -2.2, 3.4, 0, 2.85, P, g); bx(-4.95, 2.95, -2.3, 3.35, 0, .04, M['wood'], g, 0)
     bx(-4.94, .7, 3.3, 3.34, .04, 2.85, room, g, 0)
     for k in range(17): bx(.92 + k * .12, .98 + k * .12, -2.62, -2.5, .02, 2.85, M['wood'], g, .008)
@@ -190,8 +193,8 @@ def villa(parent=None):
     bx(-3.6, -2.2, 3.24, 3.3, 1.4, 2.3, M['rust'], g)
     # upper volume, cantilevered
     x0, x1, y0, y1, z0, z1 = -2.6, 7, -3.6, 2.8, 3.15, 6.25
-    bx(x0, x1, y0, y1, z0, z0 + .28, P, g); bx(x0, x1, y0, y1, z1 - .28, z1, P, g); bx(x0, x0 + .28, y0, y1, z0 + .27, z1 - .27, P, g, 0); bx(x1 - .28, x1, y0, y1, z0 + .27, z1 - .27, P, g, 0); bx(x0 + .27, x1 - .27, y1 - .25, y1, z0 + .27, z1 - .27, P, g, 0)
-    bx(x0 + .28, x1 - .28, y1 - .3, y1 - .26, z0, z1, room, g, 0); bx(3.1, 3.25, y0 + 1, y1, z0, z1, P, g)
+    bx(x0, x1, y0, y1, z0, z0 + .28, P, g); bx(x0, x1, y0, y1, z1 - .28, z1, P, g); bx(x0, x0 + .28, y0, y1, z0 + .28, z1 - .28, P, g, 0); bx(x1 - .28, x1, y0, y1, z0 + .28, z1 - .28, P, g, 0); bx(x0 + .28, x1 - .28, y1 - .25, y1, z0 + .28, z1 - .28, P, g, 0)
+    bx(x0 + .28, x1 - .28, y1 - .3, y1 - .26, z0 + .1, z1 - .1, room, g, 0); bx(3.1, 3.25, y0 + 1, y1 - .2, z0 + .1, z1 - .1, P, g)
     plane(9, 5, (2.2, .1, z1 - .29), lit, g, (math.pi, 0, 0)); plane(9.04, 2.54, (2.2, y0 + .9, 4.7), G, g, (math.pi / 2, 0, 0))
     for x in (-2.29, -.5, 1.3, 3.1, 4.9, 6.69): bx(x - .03, x + .03, y0 + .82, y0 + .95, z0 + .28, z1 - .28, F, g, .005)
     bx(x0 + .28, x1 - .28, y0 + .1, y0 + .13, z0 + .28, z0 + 1.2, G, g, 0); bx(x0 + .28, x1 - .28, y0 + .09, y0 + .14, z0 + 1.2, z0 + 1.24, F, g, .004)
@@ -200,12 +203,12 @@ def villa(parent=None):
     bx(4.2, 5.9, .6, 2.2, z0 + .28, z0 + .8, M['white'], g, .06); bx(-1.6, -.6, 2.2, 2.5, z0 + .28, 5.3, M['wood'], g)
     for x, y in ((6.75, -3.35), (6.75, 2.5)): bx(x - .05, x + .05, y - .05, y + .05, 0, z0, F, g, .005)
     # parapet
-    for a in ((x0, x1, y0, y0 + .16), (x0, x1, y1 - .16, y1), (x0, x0 + .16, y0, y1), (x1 - .16, x1, y0, y1)): bx(*a, z1, z1 + .22, P, g)
+    for a in ((x0, x1, y0, y0 + .16), (x0, x1, y1 - .16, y1), (x0, x0 + .16, y0 + .16, y1 - .16), (x1 - .16, x1, y0 + .16, y1 - .16)): bx(*a, z1, z1 + .22, P, g)
     # terrace rail, steps, pool, path, planting
     bx(-5.1, -2.7, -2.52, -2.49, 3.15, 4.05, G, g, 0); bx(-5.1, -5.07, -2.5, 3.5, 3.15, 4.05, G, g, 0)
-    for k in range(3): bx(-4.6, -.2, -3.3 - k * .45, -2.6, 0, .0 + .12 * (3 - k) - .1, M['stone'], g)
+    for k in range(3): bx(-4.6 - k * .12, -.2 + k * .12, -3.3 - k * .4, -2.62 + k * .01, -.02 * k, .12 * (3 - k) - .05, M['white'], g)
     water = mat('#2f5a60', .03, 0, spec=.8); bx(-7.2, -1.4, -6.9, -5.1, -.02, .012, water, g, 0)
-    for a in ((-7.35, -1.25, -7.05, -6.9), (-7.35, -1.25, -5.1, -4.95), (-7.35, -7.2, -7.05, -4.95), (-1.4, -1.25, -7.05, -4.95)): bx(*a, -.1, .07, M['white'], g)
+    for a in ((-7.35, -1.25, -7.05, -6.9), (-7.35, -1.25, -5.1, -4.95), (-7.35, -7.2, -6.9, -5.1), (-1.4, -1.25, -6.9, -5.1)): bx(*a, -.1, .07, M['white'], g)
     for k in range(5): bx(1.2, 2.7, -3.4 - k * .85, -2.75 - k * .85, 0, .05, M['white'], g)
     leaves((-6.9, 2.2, .55), 1, 2600, .11, M['leaf'], g, boxy=(.8, 7, 1.1)); leaves((5.4, 5.2, .6), 1, 2600, .11, M['leaf'], g, boxy=(5.6, .8, 1.2))
     tree((-6.4, -2.9, 0), 4.6, g); tree((7.2, -5.6, 0), 3.7, g); tree((-3.9, 5, 0), 5.6, g)
@@ -218,7 +221,7 @@ def villa(parent=None):
 def shop(parent):
     g = empty(parent=parent); P = M['plaster']; lit = mat('#fff0d8', .8, emit='#ffc27a', es=2.)
     bx(-6.5, 6.5, -6, 5, -.35, 0, M['stone'], g, .05)
-    bx(-5, 5, -2.5, 3.5, 3.9, 4.3, P, g); bx(-5, -4.7, -2.5, 3.5, 0, 3.9, P, g); bx(4.7, 5, -2.5, 3.5, 0, 3.9, P, g); bx(-5, 5, 3.2, 3.5, 0, 3.9, P, g); bx(-5, 5, -2.5, -2.25, 3, 3.9, P, g)
+    bx(-5, 5, -2.5, 3.5, 3.9, 4.3, P, g); bx(-5, -4.7, -2.5, 3.5, 0, 3.9, P, g); bx(4.7, 5, -2.5, 3.5, 0, 3.9, P, g); bx(-4.7, 4.7, 3.2, 3.5, 0, 3.9, P, g); bx(-4.7, 4.7, -2.5, -2.25, 3, 3.9, P, g)
     plane(9.3, 5, (0, .5, 3.88), lit, g, (math.pi, 0, 0)); plane(9.4, 3, (0, -2.3, 1.5), M['glass'], g, (math.pi / 2, 0, 0)); bx(-4.7, 4.7, -2.2, 3.2, 0, .03, M['wood'], g, 0)
     for x in (-4.68, -1.6, 1.6, 4.68): bx(x - .04, x + .04, -2.4, -2.2, 0, 3, M['frame'], g, .005)
     for s in range(3):
