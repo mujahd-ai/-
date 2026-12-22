@@ -19,7 +19,7 @@ function hair(y,k,col=INK,a=.25){x.save();x.globalAlpha=a;x.fillStyle=col;const 
 function brand(col,a=1){x.save();x.globalAlpha=a;const s=74;x.drawImage(IMG.logo,M,176,s,s*1170/1186);x.font=F(33);x.textAlign='left';x.direction='rtl';x.fillStyle=col;x.textBaseline='middle';x.fillText('البيت السعيد',M+s+16,214);x.restore()}
 function logoBuild(t,t0,cx,cy,S){ // parts of the real logo assemble
   const s=S/1186,hh=S*1170/1186,X=cx-S/2,Y=cy-hh/2,cyD=Y+592*s,k=eo(pr(t,t0,t0+.7));
-  x.save();x.translate(cx,cyD);x.scale(k,k);x.drawImage(IMG.disc,X-cx,Y-cyD,S,hh);x.restore();
+  x.save();x.translate(cx,cyD);x.scale(k,k);const ro=pr(t,t0+.42,t0+.6);if(ro<1){x.fillStyle=YEL;x.beginPath();x.arc((591.0-593)*s,(593.5-592)*s,417.5*s,0,7);x.globalAlpha=1-ro;x.fill()}x.globalAlpha=ro;x.drawImage(IMG.disc,X-cx,Y-cyD,S,hh);x.restore();
   const r=eo(pr(t,t0+.22,t0+.95));if(r>0){x.save();x.globalAlpha=cl(r*2);x.drawImage(IMG.roof,X,Y-(1-r)*S*.34,S,hh);x.restore()}
   const a=eio(pr(t,t0+.35,t0+1.15));if(a>0){x.save();x.beginPath();x.moveTo(cx,cyD);x.arc(cx,cyD,S,Math.PI*1.03,Math.PI*1.03-a*Math.PI*1.06,true);x.closePath();x.clip();x.drawImage(IMG.arc,X,Y,S,hh);x.restore()}
   const m=pr(t,t0+.6,t0+1.25);if(m>0){x.save();x.beginPath();const top=Y+355*s,h=485*s*eo(m);x.rect(X,top+485*s-h,S,h);x.clip();x.drawImage(IMG.mark,X,Y,S,hh);x.restore()}
@@ -52,7 +52,7 @@ function overlay(t){
       block(t,8,[[['اتصل',0],['بنا',1],['الآن',2]]],{size:120,y:440});
       const G=['0773','590','6888'];let j=5,S=400;x.font=F(S,700,'LT');x.direction='ltr';x.textAlign='left';const dw=x.measureText('0').width;
       G.forEach((g,r)=>[...g].forEach((ch,i)=>{const a=w(8,j++)-.1;word(ch,M-14+i*dw,870+r*345,S,r==1?RUST:INK,pr(t,a,a+.4),'left','LT',700)}))}}
-  if(s==9){const t0=SC[9],[d]=tr('finale',t),k=eio(pr(t,t0,t0+.6));if(k<1){x.save();x.fillStyle='#fcc74a';x.beginPath();x.rect(0,0,W,H);x.arc(d[0],d[1],lerp(1900,0,k),0,7,true);x.restore();x.beginPath();x.arc(d[0],d[1],lerp(2100,320,k),0,7);x.globalAlpha=1-pr(k,.8,1);x.fill();x.globalAlpha=1}
+  if(s==9){const t0=SC[9],[d]=tr('finale',t),k=eio(pr(t,t0,t0+.7));if(k<1){x.fillStyle='#f9c341';x.globalAlpha=1-pr(k,.82,1);x.beginPath();x.arc(d[0],d[1],lerp(2100,300,k),0,7);x.fill();x.globalAlpha=1}
     x.save();x.globalAlpha=pr(t,t0+.45,t0+.9);x.drawImage(IMG.logo,W/2-68,176,136,136*1170/1186);x.restore();
     const cc=(s,y,z,col,j,wt=700)=>word(s,W/2,y,z,col,pr(t,j-.1,j+.35),'center','AR',wt);cc('البيت السعيد',428,132,INK,w(9,0));
     cc('خلّي بيتك سعيد، بطاقة الشمس',520,60,RUST,w(9,2),500);
