@@ -33,9 +33,12 @@ def fire_(s,e,a):  # low roar and crackle
   global out; out=out+a*.10*lo*env(s,e,.4,.4)
   for _ in range(int((e-s)*9)):
     burst(s+rng.random()*(e-s),.02+.03*rng.random(),a*(.05+.10*rng.random()),3,25,.6)
-fire_(0,5.3,.7)
-for i in range(8): burst(-.0+i*.28+.02,.22,.035,8,90,.8)                 # wicks catching
-burst(4.2,.8,.05,14,160,1.4); thump(4.25,.18,60)                          # the dark one
+rain_(0,2.7,1.5,.02,.35)
+boom(0,.55,38); burst(0,1.9,.20,60,500,.55); burst(.34,1.2,.12,60,500,.6)      # thunder
+step(.12,.3); step(.42,.26); step(1.4,.2); step(1.85,.2)
+creak(1.72,.45,.03); thump(2.22,.95,52); boom(2.22,.6,40); burst(2.22,.3,.35,10,120,.5); rain_(2.68,5.3,.12)
+for q in (2.72,2.96,3.2,3.44): burst(q,.28,.13,6,80,.7); thump(q,.12,120)
+fire_(2.8,4.1,.5); whoosh(3.5,.65,.07); boom(4.1,.42,36); burst(4.15,.9,.05,14,160,1.4)
 out+=.05*lo*env(5.2,T(3.4),.3,.5)
 for i in range(6): step(T(.25)+i*.64,.13)
 boom(T(3.52),.28,36); rain_(T(3.1),T(5.3),1.15,.6,.3)
