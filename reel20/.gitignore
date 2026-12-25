@@ -1,0 +1,14 @@
+source.*
+canvas.mp4
+sfx.wav
+final_audio.m4a
+*.log
+preview_*
+seg*
+*.vtt
+part*.mp4
+tmp*.mp4
+r*.log
+film.lock.js
+parts.txt
+hk*.mp4
