@@ -1,7 +1,7 @@
 /* base: figure rig, sky, props (from reel8) */
 const MAIN = document.getElementById('c'), mctx = MAIN.getContext('2d'); let ctx = mctx;
 const OFF = document.createElement('canvas'); OFF.width = 1080; OFF.height = 1920; const octx = OFF.getContext('2d');
-const W = 1080, H = 1920, END = 80.6; window.DURATION = END;
+const W = 1080, H = 1920, END = 76; window.DURATION = END;
 const INK = '#12151F', DUSK = '#262B40', SLATE = '#3A4058', MAUVE = '#5E4E66', ROSE = '#B48A8C', PEACH = '#F2C6A0', CREAM = '#F6EEE3', SAGE = '#8FA597', MIST = '#AEB4C8';
 const COAT = '#A8825F', TR = '#3A3F55', SHOE = '#E9E4DC', SKIN = '#5A4038', HAIR = '#1C181B';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), prog = (t, s, e) => clamp((t - s) / (e - s)), lerp = (a, b, x) => a + (b - a) * x;

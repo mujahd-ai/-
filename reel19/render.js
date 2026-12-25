@@ -27,14 +27,14 @@ const STILLS = process.argv.includes('--stills');
   const ff = spawn('ffmpeg', [
     '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-maxrate', '14M', '-bufsize', '24M',
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '10',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out
   ], { stdio: ['pipe', 'ignore', 'inherit'] });
 
   const total = Math.round(duration * FPS);
   const [A, B] = (process.env.RANGE || `0,${total}`).split(',').map(Number); // frame range, so segments can render in parallel
   for (let i = A; i < Math.min(B, total); i++) {
-    const data = await page.evaluate(t => { render(t); return document.getElementById('c').toDataURL('image/jpeg', 0.95); }, i / FPS);
+    const data = await page.evaluate(t => { render(t); return document.getElementById('c').toDataURL('image/jpeg', 0.99); }, i / FPS);
     const buf = Buffer.from(data.split(',')[1], 'base64');
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (i % 60 === 0) process.stdout.write(`frame ${i}/${total}\n`);
