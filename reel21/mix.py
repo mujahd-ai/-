@@ -10,5 +10,5 @@ for s,e in [(5.95,7.03),(7.84,10.70),(21.13,21.62),(21.95,22.39),(28.6,31.95),(3
 a*=env[:,None]
 keep=[(0,8.15),(10.35,28.85),(31.55,44.75),(45.9,48.96)]
 v=np.concatenate([a[int(s*SR):int(e*SR)] for s,e in keep])
-out=np.zeros((int(47.8*SR),2),np.float32); o=int(.2*SR); out[o:o+len(v)]=v*10**(float(sys.argv[1])/20)
+out=np.zeros((int(43.4*SR),2),np.float32); o=int(.2*SR); out[o:o+len(v)]=v*10**(float(sys.argv[1])/20)
 p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-af','alimiter=limit=0.82:level=false:attack=3:release=60','-c:a','aac','-b:a','256k','final_audio.m4a'],stdin=subprocess.PIPE); p.communicate(out.tobytes())
