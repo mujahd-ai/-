@@ -1,0 +1,2 @@
+# voice only, one constant gain; starts .4 s in, ends before the talk's next address
+ffmpeg -loglevel error -y -ss 0.4 -i source.mp4 -vn -af "highpass=f=75:p=2,aresample=48000,aformat=channel_layouts=stereo,volume=${1:--2.3}dB,alimiter=limit=0.82:level=false:attack=3:release=60,afade=t=in:d=0.03,afade=t=out:st=79.72:d=0.22,apad=whole_dur=80.4" -t 80.4 -ar 48000 -c:a aac -b:a 256k final_audio.m4a && ffmpeg -nostats -i final_audio.m4a -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):"
