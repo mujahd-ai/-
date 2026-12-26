@@ -1,0 +1,3 @@
+# splice the re-rendered shots over the four segments, then encode with the audio
+T="setpts=PTS-STARTPTS"
+ffmpeg -loglevel error -y -i seg0.mp4 -i seg1.mp4 -i seg2.mp4 -i seg3.mp4 -i segp1.mp4 -i segp2a.mp4 -i segp2b.mp4 -i segp3.mp4 -i final_audio.m4a -filter_complex "[0:v]split[a][b];[a]trim=end_frame=873,$T[v0];[b]trim=start_frame=990,$T[v2];[1:v]split[c][d];[c]trim=end_frame=298,$T[v3];[d]trim=start_frame=387,$T[v5];[2:v]trim=end_frame=1235,$T[v6];[3:v]trim=start_frame=38,$T[v8];[v0][4:v][v2][v3][5:v][6:v][v5][v6][7:v][v8]concat=n=10:v=1[v]" -map "[v]" -map 8:a -c:v libx264 -preset medium -crf 19 -maxrate 4M -bufsize 8M -aq-mode 3 -profile:v high -level 4.1 -pix_fmt yuv420p -r 30 -c:a copy -movflags +faststart amr.mp4
