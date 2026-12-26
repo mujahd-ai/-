@@ -1,0 +1,2 @@
+# voice only: the soft drum under the chant sits below 95 Hz and is filtered out; one constant gain
+ffmpeg -loglevel error -y -i source.mp4 -vn -af "aresample=48000,aformat=channel_layouts=stereo,highpass=f=105:p=2,highpass=f=105:p=2,highpass=f=100:p=2,volume=${1:-0}dB,alimiter=limit=0.82:level=false:attack=3:release=60,afade=t=in:d=0.02,afade=t=out:st=170.3:d=0.38,apad=whole_dur=170.7" -t 170.7 -ar 48000 -c:a aac -b:a 256k final_audio.m4a && ffmpeg -nostats -i final_audio.m4a -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):"
