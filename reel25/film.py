@@ -60,9 +60,9 @@ class Wall:
             for j in(0,3): L[j].location.y=s.y-.52-e
 def mats(dark=False):
     w='#A39C90'
-    base=dict(sleeve=None,collar=None,robe=None,shoe=mat('#1C1512',.5),skin=mat('#7A4E34',.5),beard=mat('#0E0B0B',.8),hair=mat('#0C0A0B',.6,0,0,.3,0,80),ghutra=mat('#B8B0A4',.8,0,0,.05,.4,14),agal=mat('#0B0A0B',.5),kufi=mat('#B0A899',.8,0,0,.06,.2,60),trouser=mat('#15161C',.8,0,0,.2,0,30))
+    base=dict(sleeve=None,collar=None,robe=None,shoe=mat('#1C1512',.5),skin=mat('#7A4E34',.5),beard=mat('#0E0B0B',.8),hair=mat('#0C0A0B',.6,0,0,.3,0,80),ghutra=mat('#B8B0A4',.8,0,0,0,.3,14),agal=mat('#0B0A0B',.5),kufi=mat('#B0A899',.8,0,0,.06,.2,60),trouser=mat('#15161C',.8,0,0,.2,0,30))
     o=[]
-    for r,sh in((w,'#23262E'),('#857A68','#4A1E18'),('#4A4A50','#2B3A44')): d=dict(base);d['robe']=d['sleeve']=d['collar']=mat(r,.8,0,0,.045,.4,9);d['shirt']=mat(sh,.8,0,0,.05,.2,14);o.append(d)
+    for r,sh in((w,'#23262E'),('#857A68','#4A1E18'),('#4A4A50','#2B3A44')): d=dict(base);d['robe']=d['sleeve']=d['collar']=mat(r,.8,0,0,0,.3,9);d['shirt']=mat(sh,.8,0,0,0,.2,14);o.append(d)
     return o
 def spot(x,y,e,col=(1,.93,.82),size=.16,h=11,dy=-2.):
     l=bpy.data.lights.new('s','SPOT');l.energy=e;l.color=col;l.spot_size=size;l.spot_blend=.5;l.shadow_soft_size=.12;o=link(bpy.data.objects.new('s',l));o.location=(x,y+dy,h);o.rotation_euler=(Vector((x,y,.5))-o.location).to_track_quat('-Z','Y').to_euler()
@@ -92,7 +92,7 @@ def grid(x0,x1,y0,y1,dx,dy,skip=None,seed=0):
 INFO={}
 def sun(p,col,k=1.,fog=.02,fogc=None,ray=1.): INFO.update(p=p,col=col,k=k,fog=fog,fogc=fogc or col,ray=ray)
 def A():
-    cam=base();ground();W=Wall();lt=[area((0,29,20),(0,0,0),20,5,60000,AMB),area((-12,28,8),(0,2,1),4,14,16000,WARM),area((12,28,8),(0,2,1),4,14,16000,WARM)];area((0,-2,14),(0,26,7),14,4,2600,(.6,.72,1))
+    cam=base();ground();W=Wall();lt=[area((0,29,20),(0,0,0),20,5,60000,AMB),area((-12,28,8),(0,2,1),4,14,16000,WARM),area((12,28,8),(0,2,1),4,14,16000,WARM)];area((0,-2,14),(0,26,7),14,4,2600,(.6,.72,1));area((2.6,-4.6,4.2),(0,0,1.2),1.6,2.4,210,COLD);area((-2.4,2.2,3.4),(0,0,1.3),.8,2.4,260,WARM)
     H=Man('ghutra',0,(0,0));C=Crowd(grid(-11,11,2.6,23.5,.95,1.05,lambda x,y:abs(x)<.9 and y<4.5))
     def u(t):
         W.beat(t);b=kick(t);a=.35+.55*pr(t,1.4,2.6);C.pose(lambda T:sway(a,T,0,.6),t*BPM/2,lambda x,y,n:-y*.02+rnd(n)*.12)
@@ -143,7 +143,7 @@ def E():
     def u(t):
         s=t-13.55;a=.55+.75*io(pr(t,14.3,15.3))
         for i,m in enumerate(L): m.set(*sway(a,TAU*(t*.85)-i*.35,.95,.2))
-        C.pose(lambda T:sway(a,T,.9,.2),t*.85,lambda x,y,n:-.03*x+.1*rnd(n));R=stand();R[4]=rot(.10,0,0);H.set(R);q=io(pr(s,0,2.95));look(cam,(lerp(-.9,.35,q),lerp(-7.6,-6.0,q),lerp(1.1,1.35,q)),(0,.3,1.22),42,2.2,(0,.1,1.4),.13);sun((0,16,5.2),AMB,.7+.45*kick(t),.03)
+        C.pose(lambda T:sway(a,T,.9,.2),t*.85,lambda x,y,n:-.03*x+.1*rnd(n));R=stand();R[4]=rot(.10,0,0);H.set(R);q=io(pr(s,0,2.95));look(cam,(lerp(-.9,.35,q),lerp(-7.6,-6.0,q),lerp(1.1,1.35,q)),(0,.3,1.22),46,2.2,(0,.1,1.4),.13);sun((0,16,5.2),AMB,.7+.45*kick(t),.03)
     return u
 def F():
     cam=base();ground('#2A2C30',.35);wl=mat('#7F8791',.8,0,0,.25,0,1.4);mesh([(-14,4.2,-1),(14,4.2,-1),(14,4.2,16),(-14,4.2,16)],[(0,1,2,3)],wl)
