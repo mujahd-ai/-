@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:K;src:url(fonts/reem-kufi-arabic-700-normal.woff2)}@font-face{font-family:F;src:url(fonts/fraunces-latin-600-normal.woff2)}body{margin:0;background:#000}</style><canvas id=c width=1080 height=1920></canvas><script>
+// [بداية، نهاية، أسطر عربية [[كلمة، وقتها، نمط]]، إنكليزي]  — النمط: 1 ذهبي، 2 ذهبي يتمايل
+const T=[
+[0,2.0,[[['انظُر',-1,0],['حولَك',-1,1]]],['Look around you']],
+[2.1,4.12,[[['لِتَرى',2.1,0]],[['عَجَبَ',2.45,1],['العُجاب',2.75,1]]],['and see a wonder of wonders']],
+[4.25,7.22,[[['كم',4.25,0],['رأينا',4.42,0]],[['رؤوسًا',5.5,0],['تهتزّ',5.95,2]]],['How many heads have we seen','shaking']],
+[7.35,9.32,[[['على',7.35,0],['أصواتِ',7.52,0]],[['المزامير',7.95,1]]],['to the sound of the pipes?']],
+[9.45,11.3,[[['كم',9.45,0],['رأينا',9.6,0]],[['أجسادًا',9.92,1]]],['How many bodies have we seen']],
+[11.38,13.68,[[['تهتزّ',11.38,2],['على',11.82,0]],[['نغماتِ',12.04,0],['الألحان',12.6,1]]],['swaying to the melodies?']],
+[13.8,16.65,[[['الرجالُ',13.8,0]],[['يتمايلون',15.2,2]]],['Men, swaying.']],
+[16.78,19.55,[[['نلومُ',16.78,0],['النساء',17.18,0]],[['إن',17.82,0],['تمايلن',18.05,1]]],['We blame women if they sway']],
+[19.68,99,[[['فكيفَ',19.68,0],['إذا',20.08,0]],[['تمايلَ',20.34,2],['الرجال؟',20.78,1]]],['So what when it is the men?']]];
+const x=c.getContext('2d'),cl=v=>Math.max(0,Math.min(1,v)),W=1080;x.textBaseline='alphabetic';
+const grain=[];
+window.ready=(async()=>{await Promise.all([document.fonts.load('700 100px K','رجال'),document.fonts.load('600 50px F','abc')]);
+ for(let k=0;k<6;k++){const g=document.createElement('canvas');g.width=540;g.height=960;const q=g.getContext('2d'),d=q.createImageData(540,960);let s=k*7919+13;for(let i=0;i<d.data.length;i+=4){s=(s*1103515245+12345)&0x7fffffff;const v=(s>>16)&255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=9;}q.putImageData(d,0,0);grain.push(g);}})();
+const img=new Image();
+window.draw=async(url,f)=>{const t=f/30;img.src=url;await img.decode();x.globalAlpha=1;x.imageSmoothingQuality='high';x.drawImage(img,0,0,1080,1920);
+ x.globalCompositeOperation='overlay';x.drawImage(grain[f%6],0,0,1080,1920);x.globalCompositeOperation='source-over';
+ for(const [a,b,L,E] of T){if(t<a-.001||t>b+.16)continue;const out=cl((t-b)/.16),S=132,LH=158;let y=L.length>1?300:380;
+  x.save();x.globalAlpha=1-out;x.translate(0,-26*out);
+  for(const l of L){x.font=`700 ${S}px K`;x.direction='rtl';x.textAlign='center';const sp=34,w=l.map(q=>x.measureText(q[0]).width);let X=W/2+(w.reduce((p,q)=>p+q,0)+sp*(l.length-1))/2;
+   l.forEach(([s,ts,m],i)=>{const cx=X-w[i]/2;X-=w[i]+sp;const u=t-ts;if(u<0)return;const k=cl(u/.12),spg=1-Math.exp(-u*11)*Math.cos(u*21);x.save();x.globalAlpha*=k;x.translate(cx,y+30);
+    let r=(1-spg)*.10;if(m==2)r+=.13*Math.min(1,u*2.2)*Math.sin(u*2*Math.PI*1.25);x.rotate(r);x.translate(0,-30+(1-spg)*26);
+    x.shadowColor='rgba(0,18,14,.55)';x.shadowBlur=26;x.shadowOffsetY=8;if(m){const g=x.createLinearGradient(0,-100,0,30);g.addColorStop(0,'#FFE3A0');g.addColorStop(.55,'#F0B44C');g.addColorStop(1,'#C98526');x.fillStyle=g;}else x.fillStyle='#FBF3E2';x.fillText(s,0,0);x.restore();});y+=LH;}
+  y+=-LH+92;x.direction='ltr';x.font='600 50px F';x.textAlign='center';x.fillStyle='#F3E6CC';x.shadowColor='rgba(0,18,14,.6)';x.shadowBlur=18;x.globalAlpha*=a?cl((t-a-.12)/.25):1;for(const e of E){x.fillText(e,W/2,y);y+=60;}x.restore();}
+ return c.toDataURL('image/jpeg',.97);};</script>
