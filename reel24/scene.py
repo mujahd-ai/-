@@ -60,16 +60,16 @@ def B():
     return u
 def C():
     cam=base(*Q);stage(11);lights(1.05);z=[mizmar() for _ in range(2)];R=[ring(w=.022) for _ in range(6)];L=[Doll(*KINDS[k],at=(x,y),seed=j,yaw=yw) for j,(k,x,y,yw) in enumerate([(2,-1.5,-.7,2.6),(3,.05,-1.3,3.0),(8,1.5,-.7,3.5)])]
-    AX=[Vector((.80,-.55,-.22)),Vector((-.80,-.55,-.22))];BL=[Vector((-.15,.2,3.25)),Vector((.35,2.1,4.55))]
+    AX=[Vector((.80,-.55,-.22)),Vector((-.80,-.55,-.22))];BL=[Vector((-.25,.3,3.0)),Vector((.45,2.0,3.75))]
     def u(t):
         s=t-7.1
         for i,o in enumerate(z):
-            j=eo(pr(s,-.25+.15*i,.45+.15*i));k=1+.045*beat(t,i*2,3.1);v=(AX[i]+Vector((0,0,.05*beat(t,i,1.7)))).normalized();o.location=BL[i]-v*(1.53*1.45+3.2*(1-j));o.scale=(1.45,1.45*k,1.45*k);o.rotation_euler=v.to_track_quat('X','Z').to_euler()
+            j=eo(pr(s,-.25+.15*i,.45+.15*i));k=1+.045*beat(t,i*2,3.1);v=(AX[i]+Vector((0,0,.05*beat(t,i,1.7)))).normalized();o.location=BL[i]-v*(1.53*1.2+3.2*(1-j));o.scale=(1.2,1.2*k,1.2*k);o.rotation_euler=v.to_track_quat('X','Z').to_euler()
         for i,o in enumerate(R):
-            m=i%2;g=((s*1.1+(i//2)/3+m*.17)%1);v=AX[m].normalized();o.location=BL[m]+v*(.12+1.55*g);o.rotation_euler=v.to_track_quat('X','Z').to_euler();q=1.08+.32*g;w=1-.0*g;o.scale=(w,q,q);o.hide_render=s<.35 or g>.94
+            m=i%2;g=((s*1.1+(i//2)/3+m*.17)%1);v=AX[m].normalized();o.location=BL[m]+v*(.12+1.35*g);o.rotation_euler=v.to_track_quat('X','Z').to_euler();q=.9+.26*g;w=1-.0*g;o.scale=(w,q,q);o.hide_render=s<.35 or g>.94
         for d in L:
             a=io(pr(s,.3,.9));b=beat(t,d.seed*1.3,2.3);d.pose(bend=.16*a*b,fwd=-.16*a,roll=.3*a*b,pitch=-.22*a,bob=.05*a*beat(t,0,5),lag=-.2*a*b)
-        q=io(pr(s,0,2.1));look(cam,(lerp(-.7,.4,q),lerp(-9.0,-8.3,q),2.6),(0,.6,2.2),42,3.0,(0,.2,2.6),.08)
+        q=io(pr(s,0,2.1));look(cam,(lerp(-.7,.4,q),lerp(-9.0,-8.3,q),2.6),(0,.6,2.2),42,3.0,(0,.2,2.6),.17)
     return u
 def D():
     cam=base(*Q);stage(16,w=34);lights(1.25);L=crowd(9,9,1.25,1.4,0,2,arms=lambda i:'swing' if rnd(i+3)>.55 else 'down')
@@ -85,7 +85,7 @@ def E():
         s=t-13.55;a=.3+.7*io(pr(t,14.2,15.4))
         for d in L:
             p=.35*d.seed;b=beat(t,-p,.82);d.pose(bend=1.0*a*b,wave=.55*a*beat(t,-p-1.1,.82),roll=.4*a*beat(t,-p-.8,.82),lag=-.5*a*beat(t,-p-1.2,.82),pitch=.05,bob=.05*a*abs(b))
-        q=pr(s,0,2.95);look(cam,(lerp(.8,-.5,q),lerp(-9.6,-8.6,q),2.1),(0,0,1.35),46,3.2,(0,-.5,1.5),.07)
+        q=pr(s,0,2.95);look(cam,(lerp(.8,-.5,q),lerp(-9.6,-8.6,q),2.1),(0,0,1.35),48,3.2,(0,-.5,1.5),.13)
     return u
 def rose():
     g=Geo();q=np.linspace(0,1,24);g.lathe([(.001,.0),(.26,0),(.33,.06),(.36,.24),(.3,.46),(.16,.62),(.13,.74),(.17,.84),(.15,.84),(.11,.74),(.12,.6),(.001,.5)],2,n=48)
@@ -110,7 +110,7 @@ def F():
         s=t-16.5;ro(.3*beat(t,0,.62)+.05*beat(t,1,1.3),(0,0,.68))
         for d in L:
             a=eo(pr(s,.05+.1*d.seed,.6+.1*d.seed));n=beat(t,d.seed*1.1,1.7);d.pose(fwd=lerp(-.16,.3,a)+.015*n,roll=0,pitch=.12+.07*n*a,turn=.06*beat(t,d.seed,1.1),bob=.012*n)
-        q=io(pr(s,0,2.9));look(cam,(lerp(.5,-.35,q),lerp(-9.7,-8.9,q),lerp(3.3,3.0,q)),(0,0,1.5),44,3.0,(0,-.1,2.0),.08)
+        q=io(pr(s,0,2.9));look(cam,(lerp(.5,-.35,q),lerp(-8.9,-8.1,q),lerp(3.2,2.9,q)),(0,0,1.5),44,3.0,(0,-.1,2.0),.13)
     return u
 def G_():
     cam=base(*Q);stage(11);K=lights(.62);P=[(-1.25,-.7),(1.25,-.7),(-1.25,1.5),(1.25,1.5)];kk=[0,3,1,5];L=[Doll(*KINDS[k],arms='up',at=p,seed=j) for j,(k,p) in enumerate(zip(kk,P))]
