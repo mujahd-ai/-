@@ -1,0 +1,2 @@
+# التلاوة كما هي برفع ثابت واحد فقط، وتلاشي ٧٠ مللي ثانية عند آخر حرف
+ffmpeg -loglevel error -y -i source.mp4 -vn -af "aresample=48000,aformat=channel_layouts=stereo,volume=${1:-2.7}dB,alimiter=limit=0.84:level=false,afade=t=in:d=0.02,afade=t=out:st=20.82:d=0.08" -t 20.9 -c:a aac -b:a 256k final_audio.m4a && ffmpeg -nostats -i final_audio.m4a -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):"

@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/968602898444/scratchpad/v26; export BC=$S/body.pkl PC=$S/parts3.pkl MC=/tmp/claude-0/s/968602898444/scratchpad/v25/men.pkl; cd /home/user/-/reel26
+for i in 0 1 2 3; do TH=1 python3 film.py $S/$1 $i 627 4 ${2:-24} ${3:-3} >/dev/null 2>$S/$1.$i.log & done; wait; for i in 0 1 2 3; do PART=$i,4 python3 post.py $S/$1 $S/$1j & done; wait; ls $S/$1j | wc -l; grep -h Error $S/$1.?.log | grep -v CUEW | head
