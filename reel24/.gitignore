@@ -1,7 +1,10 @@
 __pycache__/
+node_modules
+bundle.js
+models.js
 frames/
 source.mp4
 final_audio.m4a
 *.log
-body.mp4
+seg*
 *.done
