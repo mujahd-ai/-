@@ -170,15 +170,15 @@ def A():
     cam=base();M=Man();lamps();HC,EC=M.HC,M.EC
     K=[(0,(1.25,-6.7,8.2),(.0,-.62,8.0),64,.150),(1.25,(2.7,-5.5,8.15),(.0,-.72,8.0),64,.150),(2.45,(2.95,-2.15,8.06),(.78,-.47,7.95),66,.10),(3.02,(1.72,-1.40,8.12),(.47,-.60,7.965),66,.085),(3.52,(1.44,-1.50,8.12),(.42,-.615,7.965),66,.085),(4.0,(1.72,-2.30,8.24),(.30,-1.16,8.085),62,.085),(4.52,(1.50,-2.34,8.20),(.29,-1.14,8.085),62,.085),(5.05,(.95,-4.55,5.40),(.14,-.6,5.16),60,.10),(5.85,(.45,-4.15,5.2),(.13,-.6,5.16),60,.10),(7.35,(-.55,-11.4,7.0),(0,-.4,6.3),50,.15),(8.2,(-.45,-11.9,7.0),(0,-.4,6.3),50,.15)]
     def u(t):
-        p,g,l,sh=cam_path(K,t);look(cam,p,g,l,sh);e=pr(t,2.2,2.95)*(1-pr(t,3.55,3.9));y=pr(t,3.45,3.95)*(1-pr(t,4.55,4.85));h=pr(t,4.45,5.0);thx=1-pr(t,6.65,8.0)
+        p,g,l,sh=cam_path(K,t);look(cam,p,g,l,sh);e=pr(t,2.2,2.95)*(1-pr(t,3.55,3.9));y=pr(t,3.45,3.95)*(1-pr(t,4.55,4.85));h=pr(t,4.45,5.0);thx=1-io(pr(t,6.6,7.8))
         sc=lerp(7.62,9.75,pr(t,-.12,1.62)**1.1) if t<1.75 else 99;setv(scan=sc,ring=2.4 if t<1.75 else 0);M.dustform(t,min(sc,9.75+3*max(0,t-1.62))) if t<2.2 else M.dust.set(M.sp,np.zeros(2600))
         en=pr(t,.5,1.4)*(1-pr(t,3.3,3.7));M.streamto(t,(4.6,-3.2,9.1),(2.2,-.9,8.4),(.83,-.47,7.95),en,.5) if t<3.8 else M.stream.set(np.zeros((900,3)),np.zeros(900))
         M.show(eye=3.3<t<5.2 or t>99)
         pull=pr(t,6.0,7.2)
-        setv(skin=lerp(1.,.20,e)*lerp(1,.24,y)*lerp(1,.42,h*(1-pull)),skull=.55*pr(t,1.5,2.4)*lerp(1,.35,e)*lerp(1,.35,y),bones=pr(t,4.2,5)*lerp(.55,.9,pull),brain=.55*pr(t,1.6,2.6)*lerp(1,.3,max(e,y)),ball=lerp(1,.4,y),ves=lerp(0,.55,pr(t,3.5,4.6))*lerp(1,.8,pull))
+        setv(skin=lerp(1.,.20,e)*lerp(1,.24,y)*lerp(1,.42,h*(1-pull))*lerp(.5,1,thx),skull=.55*pr(t,1.5,2.4)*lerp(1,.35,e)*lerp(1,.35,y),bones=pr(t,4.2,5)*lerp(.55,.9,pull),brain=.55*pr(t,1.6,2.6)*lerp(1,.3,max(e,y))*lerp(.25,1,thx),ball=.14,heart_v=lerp(.30,1,thx),art_v=lerp(.30,1,thx),ves=lerp(0,.55,pr(t,3.5,4.6))*lerp(1,.8,pull))
         z=pr(t,2.0,2.7)*lerp(1,.7,pr(t,3.6,4.2));setv(canal=z,drum=z,laby=z,coch=z,oss=z,helix=z*1.1,audn=z*lerp(1.,.6,pull)*lerp(1,thx,.9),helix_on=lerp(-.1,1.2,pr(t,2.75,3.35)),helix_p=t*1.5,audn_on=lerp(-.1,1.2,pr(t,3.15,3.6)),audn_p=t*1.7)
         setv(optn=pr(t,3.7,4.1)*thx,optn_p=t*1.7,optn_on=lerp(-.1,1.2,pr(t,3.75,4.35)),opt=pr(t,3.9,4.3)*lerp(.06,1,thx),opt_p=t*1.6,aud=pull*lerp(.05,1,thx),aud_p=t*1.5,vag=pr(t,4.1,4.7)*lerp(.03,1.2,thx),vag_p=t*1.3,vag_on=lerp(-.1,1.2,pr(t,4.15,4.95)),cord=pr(t,4.2,5)*lerp(.02,.9,thx),cord_p=t*1.1,arm=pull*lerp(.0,1.3,thx),arm_p=t*.9,arm_on=lerp(-.1,1.2,pr(t,6.1,7.0)),think=pull*lerp(0,1.1,thx),think_p=t*1.3)
-        b=kick(t,4.68)*h;M.beat(b);setv(spark=h*lerp(.06,1,thx),spark_p=(t-4.68)*BPS,heart=lerp(.3,1.,thx)*(1+.8*b),art=1+.6*b)
+        b=kick(t,4.68)*h;M.beat(b);setv(spark=h*lerp(.06,1,thx),spark_p=(t-4.68)*BPS,heart=lerp(.15,1.,thx)*(1+.8*b),art=lerp(.2,1,thx)*(1+.6*b))
         r=M.beam;hx=np.array([EC[0],0,EC[2]])
         if y>0: q=(r[:,0]+t*1.6)%1;a=r[:,1]*TAU;w=.10*np.sqrt(r[:,2])*np.where(q<.55,1-q/.55*.75,.25*(1-(q-.55)/.45));P=np.stack([hx[0]+w*np.cos(a),lerp(-2.7,-1.12,q),hx[2]+w*np.sin(a)],1);M.tr.set(P,y*(.0022+.004*r[:,3]**2))
         else: M.tr.set(np.zeros((160,3)),np.zeros(160))
@@ -197,8 +197,8 @@ def earthmat(mode):
     s=m.n('ShaderNodeCombineXYZ')
     for i,k in enumerate(('sx','sy','sz')): m.t.links.new(m.val(k,0.),s.inputs[i])
     d=m.n('ShaderNodeVectorMath',operation='DOT_PRODUCT');m.t.links.new(m.g.outputs['Normal'],d.inputs[0]);m.t.links.new(s.outputs[0],d.inputs[1]);l=d.outputs['Value'];day=m.M('MULTIPLY',m.ss(l,-.06,.30),m.M('ADD',.25,m.M('MULTIPLY',m.M('MAXIMUM',l,0.),1.7)));ni=m.ss(l,.06,-.16);tw=m.M('EXPONENT',m.M('MULTIPLY',m.M('POWER',m.M('DIVIDE',m.M('SUBTRACT',l,.045),.085),2.),-1.))
-    nt=m.n('ShaderNodeRGBToBW');T=tex('earth-night.jpg');m.t.links.new(T,nt.inputs[0]);city=m.M('MULTIPLY',m.M('POWER',m.ss(nt.outputs[0],.07,.34),1.15),m.M('MULTIPLY',ni,7.))
-    return m.out(m.add(m.em(tex('earth-blue-marble.jpg'),day),m.em((1,.60,.24),city),m.em(tex('earth-blue-marble.jpg'),.018),m.em((1,.36,.12),m.M('MULTIPLY',tw,.022)),m.em((.25,.50,1.),m.M('MULTIPLY',r,m.M('ADD',.06,m.M('MULTIPLY',m.ss(l,-.2,.3),1.3))))))
+    nt=m.n('ShaderNodeRGBToBW');T=tex('earth-night.jpg');m.t.links.new(T,nt.inputs[0]);city=m.M('MULTIPLY',m.M('POWER',m.ss(nt.outputs[0],.05,.25),1.15),m.M("MULTIPLY",ni,15.))
+    return m.out(m.add(m.em(tex('earth-blue-marble.jpg'),day),m.em((1,.60,.24),city),m.em(tex('earth-blue-marble.jpg'),.030),m.em((.06,.12,.30),.045),m.em((1,.36,.12),m.M('MULTIPLY',tw,.022)),m.em((.25,.50,1.),m.M('MULTIPLY',r,m.M('ADD',.06,m.M('MULTIPLY',m.ss(l,-.2,.3),1.3))))))
 def stars(n=1500,R=60):
     d=Dust(n,(.8,.88,1.),2.2);p=R_.normal(size=(n,3));p/=np.linalg.norm(p,axis=1)[:,None];d.set(p*R,.012+.055*R_.random(n)**5);return d
 def folk(col=GOLD,k=1.4,kinds=('ghutra','kufi','hair')):
@@ -210,7 +210,7 @@ def F():
     import cv2
     cam=base((.002,.004,.010));mesh(*globe(1.),earthmat('map'));at=N('atm');r=at.rim(1.);stars();ms=folk(GOLD,1.5)
     w=cv2.imread(D+'/assets/earth-water.png',0);H,W=w.shape;P=[];c0=np.array([42.,23.]);g=np.random.default_rng(8)
-    while len(P)<2600:
+    while len(P)<1900:
         lo,z=g.uniform(-180,180),g.uniform(-1,1);la=math.degrees(math.asin(z))
         if la>-58 and la<72 and w[min(H-1,int((90-la)/180*H)),min(W-1,int((lo+180)/360*W))]<100: P.append((lo,la))
     P=np.array(P);n0=ll(*c0);N_=ll(P[:,0],P[:,1]);an=np.arccos(np.clip(N_@n0,-1,1));L=[]
@@ -219,9 +219,9 @@ def F():
     def u(t):
         s=t-8.12;q=io(pr(t,8.12,10.84))
         for i,o in enumerate(L):
-            a=pr(t,8.45+an[i]*.62+.25*rnd(i),8.95+an[i]*.62+.25*rnd(i));e=eo(a);z=.020*(.8+.4*rnd(i+4))*(e+.35*math.sin(e*pi));o.hide_render=bool(z<1e-4);o.scale=(z,)*3;o.location=tuple(N_[i]*1.0)
+            a=pr(t,8.45+an[i]*.62+.25*rnd(i),8.95+an[i]*.62+.25*rnd(i));e=eo(a);z=.031*(.8+.4*rnd(i+4))*(e+.35*math.sin(e*pi));o.hide_render=bool(z<1e-4);o.scale=(z,)*3;o.location=tuple(N_[i]*1.0)
         k=np.clip((t-8.30-an[ti]*.55-.3*r[:,0])/.75,0,1);om=np.maximum(an[ti],1e-3);sl=(np.sin((1-k)*om)[:,None]*n0+np.sin(k*om)[:,None]*N_[ti])/np.sin(np.minimum(om,3.1))[:,None];sl*= (1+.35*om*np.sin(k*pi)*(.4+.6*r[:,1]))[:,None];tr.set(sl,(.0018+.0035*r[:,2]**3)*((k>0)&(k<1)))
-        lo=lerp(30,62,q);la=lerp(2,20,q);d=lerp(2.55,4.1,q);look(cam,ll(np.array(lo),np.array(la),d),(0,0,0),lerp(50,56,q),lerp(.10,.095,q));INFO.update(c=(0,0,0),col=(.45,.65,1.),haze=.7)
+        lo=lerp(30,62,q);la=lerp(2,20,q);d=lerp(2.45,3.5,q);look(cam,ll(np.array(lo),np.array(la),d),(0,0,0),lerp(46,46,q),lerp(.15,.13,q));INFO.update(c=(0,0,0),col=(.45,.65,1.),haze=.7)
     return u
 def G_():
     import men
@@ -257,7 +257,7 @@ def I():
 def J():
     cam=base();M=Man();lamps();M.show(False);M.dust.set(M.sp,np.zeros(2600));M.tr.set(np.zeros((160,3)),np.zeros(160));M.stream.set(np.zeros((900,3)),np.zeros(900))
     def u(t):
-        q=io(pr(t,18.98,20.9));f=pr(t,19.75,20.35);setv(scan=99,ring=0,skin=.95,skull=.30,bones=.4,ball=1.,brain=lerp(.9,1.25,f),think=lerp(.25,1.8,f),think_p=t*1.5,think_on=lerp(.35,1.2,f),opt=.9,opt_p=t*1.6,aud=.7,aud_p=t*1.5,vag=.35,vag_p=-t*1.2,cord=.3,cord_p=-t*1.2,arm=.4,arm_p=t,ves=.3,canal=.5,drum=.5,laby=.7,coch=.8,oss=.6,helix=.8,helix_p=t*1.4,audn=.8,audn_p=t*1.6,optn=0)
+        q=io(pr(t,18.98,20.9));f=pr(t,19.75,20.35);setv(scan=99,ring=0,skin=.95,skull=.30,bones=.4,ball=.14,brain=lerp(.9,1.25,f),think=lerp(.25,1.8,f),think_p=t*1.5,think_on=lerp(.35,1.2,f),opt=.9,opt_p=t*1.6,aud=.7,aud_p=t*1.5,vag=.35,vag_p=-t*1.2,cord=.3,cord_p=-t*1.2,arm=.4,arm_p=t,ves=.3,canal=.5,drum=.5,laby=.7,coch=.8,oss=.6,helix=.8,helix_p=t*1.4,audn=.8,audn_p=t*1.6,optn=0)
         look(cam,(lerp(-2.9,-.35,q),lerp(-6.4,-6.1,q),lerp(8.6,8.35,q)),(0,-.55,8.14),lerp(56,60,q),.150);INFO.update(c=(0,-.5,8.6),col=GOLD,haze=.7+.8*f)
     return u
 SH=[A,F,G_,H,I,J]
