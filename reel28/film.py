@@ -220,8 +220,8 @@ nt=W.node_tree;n=nt.nodes;L_=nt.links.new;lp=n.new('ShaderNodeLightPath');tc=n.n
 #   camera: target, az, el, dist, lens, aperture
 SH=[(0,('#F0B48C','#4E7F95',('#B9C8D8',.55),('#FFC088',3.0),-50,28),((0,.95,.95),-14,24,4.6,50,.045),((0,1.1,.98),10,15,5.2,50,.04)),
 (1.68,('#F0B48C','#4E7F95',('#B9C8D8',.55),('#FFC088',3.0),-48,28),((-2.3,.95,.72),-20,11,5.6,42,.05),((1.55,.95,.78),18,11,6.0,42,.05)),
-(4.55,('#EFA98A','#3E6E8C',('#A9BCD2',.48),('#FFB27C',2.7),-48,24),((0,1.1,.85),-8,12,4.6,48,.04),((0,1.5,1.35),0,8,8.6,44,.07)),
-(6.22,('#C77F86','#2B4F78',('#8FA2CC',.36),('#FF9E70',1.8),-46,20),((0,.1,2.36),-13,-2,6.6,48,.05),((0,.1,2.30),5,1,5.0,48,.045)),
+(4.55,('#EFA98A','#3E6E8C',('#A9BCD2',.48),('#FFB27C',2.7),-48,24),((0,1.1,.85),-8,12,4.6,48,.04),((0,1.3,1.85),0,8,8.6,44,.07)),
+(6.22,('#C77F86','#2B4F78',('#8FA2CC',.36),('#FF9E70',1.8),-46,20),((0,.1,2.86),-13,-2,6.8,48,.05),((0,.1,2.72),5,1,5.5,48,.045)),
 (9.02,('#8E5F8C','#142A52',('#6F86C0',.30),('#9FB0F0',.8),-40,34),((-.6,2.2,1.75),14,5,10.5,34,.05),((.2,2.4,1.65),-3,7,9.4,36,.06)),
 (11.7,('#7A5488','#142A52',('#6F86C0',.28),('#9FB0F0',.7),-40,34),((0,2.2,.85),20,9,5.6,42,.05),((0,2.8,.9),7,7,4.6,42,.045)),
 (13.6,('#8A5C88','#122650',('#7C90C8',.30),('#A8B6F0',.8),-36,34),((.05,2.0,.95),-16,4,4.6,46,.05),((.0,2.0,1.02),12,7,3.4,46,.035)),
@@ -245,7 +245,7 @@ def hero(R,p,a,h=(0,0,0),bag=True,arm=5):
     if bag: q=handpos(HERO,R,7);BG.o.location=(q[0],q[1],q[2]-.27);BG.o.rotation_euler=(0,0,a+pi/2)
 def update(t):
     i=shot(t);c=SH[i][1];WC[0].default_value=(*lin(c[0]),1);WC[1].default_value=(*lin(c[1]),1);WA.default_value=(*rgb(*c[2]),1);SUN.color=lin(c[3][0]);SUN.energy=c[3][1];a,el=math.radians(c[4]),math.radians(c[5]);SO.rotation_euler=Vector((sin(a)*cos(el),-cos(a)*cos(el),sin(el))).to_track_quat('Z','Y').to_euler()
-    stn=i in(0,1,2,3,4,5,6);tr=i in(4,5,6,7,8,9);ST.show(stn);CAN.show(stn and i not in(5,6));TK.show(stn or i==7);DN.show(stn or i==7);CK_.show(i in(3,4));CS.show(i==0 or(i==2 and t<K(5.55)));LID.show(i==0 or(i==2 and t<K(5.55)));WL.show(i==1);YD.show(i==8);GC.show(i==9);SG.show(i in(4,5,6,9));MG.show(i in(4,5,6));DU.show(i in(0,6,9));PE.show(i in(0,2,4,5,6));BG.show(False)
+    stn=i in(0,1,2,3,4,5,6);tr=i in(4,5,6,7,8,9);ST.show(stn);CAN.show(stn and i not in(5,6));TK.show(stn or i==7);DN.show(stn or i==7);CK_.show(i in(3,4));CS.show(i==0 or(i==2 and t<K(5.55)));LID.show(i==0 or(i==2 and t<K(5.55)));WL.show(i==1);YD.show(i==8);GC.show(i==9);SG.show(i in(4,5,6,9));MG.show(i in(4,5));DU.show(i in(0,6,9));PE.show(i in(0,2,4,5,6));BG.show(False)
     for x in TR:x.g.show(tr)
     for r in RL:r.hide_render=i!=8
     CK_.o.location=(0,.1,0) if i!=4 else (1.12,.25,0)
@@ -277,9 +277,9 @@ def update(t):
     FT=[(7.75,8.1),(8.35,8.7),(10.05,10.45)]
     for j,o in enumerate(DAY[:3]): u=io(ramp(t,*FT[j]));o.rotation_euler=(-u*pi*.96,0,0);o.hide_render=o.hide_render or u>=1
     if i==4: # it arrives
-        s=pr(t,ST_[4]-.1,K(11.45));x=4.35-30*(1-s)**2.4;train(lambda d:(x+d,YT,0,0));MO.location=(lerp(-13,-11,s),112,lerp(6,30,eo(ramp(t,9.0,10.9))));glow(MM,3.2);R=breath(t);R[4]=rot(-.05,-.9*(1-s)+.1,0);hero(R,(-.75,1.65,0),pi-.35*(1-s)-.2,bag=True);LO.p.data.energy=300
+        s=pr(t,ST_[4]-.1,K(11.45));x=4.35-30*(1-s)**2.4;train(lambda d:(x+d,YT,0,0));MO.location=(lerp(-13,-11,s),112,lerp(4,24,eo(ramp(t,9.0,10.9))));glow(MM,3.2);R=breath(t);R[4]=rot(-.05,-.9*(1-s)+.1,0);hero(R,(-.75,1.65,0),pi-.35*(1-s)-.2,bag=True);LO.p.data.energy=300
     if i==5:
-        train(lambda d:(4.35+d,YT,0,0));MO.location=(-9,112,32);s=t-ST_[5];u=pr(t,ST_[5]-.05,K(13.45));y=lerp(1.15,2.75,u);a_=1-cl((u-.92)/.08);R,h=walk(s*7.4+.6,.8*a_);R[5]=rot(.12*sin(s*7.4)*a_,0,-.22);R[6]=rot(-.06,0,0);R[4]=rot(-.08,0,0);hero(R,(.02,y,0),pi,h,True);CARS[0].p.data.energy=70
+        train(lambda d:(4.35+d,YT,0,0));MO.location=(-13,112,15.5);s=t-ST_[5];u=pr(t,ST_[5]-.05,K(13.45));y=lerp(1.15,2.75,u);a_=1-cl((u-.92)/.08);R,h=walk(s*7.4+.6,.8*a_);R[5]=rot(.12*sin(s*7.4)*a_,0,-.22);R[6]=rot(-.06,0,0);R[4]=rot(-.08,0,0);hero(R,(.02,y,0),pi,h,True);CARS[0].p.data.energy=70
     if i==6:
         train(lambda d:(4.35+d,YT,0,0));MO.location=(-7.5,112,33);CARS[0].p.data.energy=55;u=back(ramp(t,13.75,14.75),.8);FILL.location=(-1.1,-.1,1.7);FILL.data.energy=95;hero(dua(t,u),(0,2.25,0),0,bag=False);BG.show(True);BG.o.location=(.52,2.3,.20);BG.o.rotation_euler=(0,0,.25)
         for j,o in enumerate(DS): z=(rnd(j)*2.6+t*(.12+.2*rnd(j+7)))%2.6;o.location=(1.5*(rnd(j+20)*2-1)+.08*sin(t*1.5+j),1.3+1.6*rnd(j+40),z);o.scale=((.5+1.1*rnd(j+60))*(sin(pi*z/2.6)),)*3
