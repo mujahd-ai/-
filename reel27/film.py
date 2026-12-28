@@ -13,7 +13,7 @@ def lin(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in(1,3,5
 Q=(int(sys.argv[6]) if len(sys.argv)>6 else 12,int(sys.argv[5]) if len(sys.argv)>5 else 66)
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene
 def setup():
-    r=S.render;r.engine='CYCLES';c=S.cycles;c.device='CPU';c.samples=Q[0];c.use_adaptive_sampling=False;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_quality='BALANCED';c.max_bounces=3;c.diffuse_bounces=2;c.glossy_bounces=1;c.transmission_bounces=1;c.transparent_max_bounces=16;c.caustics_reflective=c.caustics_refractive=False;c.sample_clamp_indirect=2.5;c.sample_clamp_direct=12;c.light_sampling_threshold=.03
+    r=S.render;r.engine='CYCLES';c=S.cycles;c.device='CPU';c.samples=Q[0];c.use_adaptive_sampling=False;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_quality=os.environ.get('DN','BALANCED');c.max_bounces=int(os.environ.get('MB','3'));c.diffuse_bounces=int(os.environ.get('MB','3'))-1;c.glossy_bounces=1;c.transmission_bounces=1;c.transparent_max_bounces=16;c.caustics_reflective=c.caustics_refractive=False;c.sample_clamp_indirect=2.5;c.sample_clamp_direct=12;c.light_sampling_threshold=.03
     r.use_persistent_data=True;r.resolution_x=1080;r.resolution_y=1920;r.resolution_percentage=Q[1];r.threads_mode='FIXED';r.threads=int(os.environ.get('TH','4'));r.fps=FPS;r.use_motion_blur=True;r.motion_blur_shutter=.45
     i=r.image_settings;i.file_format='OPEN_EXR';i.color_depth='16';i.exr_codec='DWAA'
 setup()
