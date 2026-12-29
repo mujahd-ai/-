@@ -1,0 +1,8 @@
+frames/
+plates/
+fr*/
+source.mp4
+final_audio.m4a
+*.log
+seg*
+__pycache__/
