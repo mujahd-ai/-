@@ -316,11 +316,11 @@ def scene(t):
         for g,s in C0: g.location.x=s*(.05*sin(t*.5)+.42*q)
         for o in RY: o.scale=(1,1,1);o.hide_render=q<.02
         ray.location.z=1.4*(1-q)*0;glow(RAY,1.0*q)
-        for i,o in enumerate(RY): v=eo(pr(t,2.95+.07*abs(i-2),3.7+.07*abs(i-2)));o.scale=(1,1,max(v,.001));o.location.z=2.9*(1-v);o.hide_render=v<.01 or not up(0)
+        for i,o in enumerate(RY): v=eo(pr(t,2.95+.07*abs(i-2),3.7+.07*abs(i-2)))*(1-io(pr(t,4.22,4.62)));o.scale=(1,1,max(v,.001));o.location.z=2.9*(1-v);o.hide_render=v<.01 or not up(0)
     ra=up(0)
     for i,o in enumerate(RN):
         o.hide_render=not ra
-        if ra: v=((rnd(i+3)+t*(1.05+.5*rnd(i+8)))%1);o.location=(-1.1+2.2*rnd(i*2+1)-.12*v,-.35-1.9*rnd(i*7+5),2.75*(1-v)-.02);o.scale=(1,1,1 if (1-v)*2.75>.03 else .01)
+        if ra: v=((rnd(i+3)+t*(1.05+.5*rnd(i+8)))%1);o.location=(-1.1+2.2*rnd(i*2+1)-.12*v,-.35-1.9*rnd(i*7+5),2.75*(1-v)-.02);z=max(1-pr(t,4.3,4.64),.01) if t<9 else 1;o.scale=(z,1,z if (1-v)*2.75>.03 else .01)
     for i,o in enumerate(ST0):
         e=o.parent;v=pr(t,3.15+.05*i,4.5+.05*i);a=live[0] and 0<v<1 and al[1]<.05;o.hide_render=not a
         if a: e.location=((rnd(i+40)-.5)*mix(.9,.45,v),-1.0-.12*rnd(i),mix(2.6,.75,v));z=min(1,v*6,(1-v)*6);e.scale=(z,1,z);e.rotation_euler=(0,t*1.5+i,0)
