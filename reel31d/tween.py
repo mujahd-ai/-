@@ -4,7 +4,7 @@ sys.argv=['x','x','t=0']+sys.argv[1:];from timing import *
 import math
 cv2.setNumThreads(1);P=sys.argv[3];k,n=map(int,os.environ.get('PART','0,1').split(','));STEP=3
 def bounds(f): _,a,b=shot(f/30);return math.ceil(a*30-1e-6),min(FR,math.ceil(b*30-1e-6))-1
-def key(f): a,z=bounds(f);return (f-a)%STEP==0 or f>=z
+def key(f): a,z=bounds(f);return shot(f/30)[0]=='candle' or (f-a)%STEP==0 or f>=z
 X,Y=np.meshgrid(np.arange(1080,dtype='f4'),np.arange(1920,dtype='f4'));I=[]
 f=0
 while f<FR:

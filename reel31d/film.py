@@ -106,12 +106,14 @@ def duaR(t,a=1.,nod=.0,lean=0.):
 MAN=Seated((0,-.12,.02),pi)
 # lamp on a low table, closed mushaf on its stand, the plant on the sill
 TBL=rev([(.0,.36),(.26,.36),(.27,.35),(.27,.335),(.24,.32),(.03,.30),(.025,.05),(.15,.015),(.16,0)],WD,40,(1.05,.35,0));BRS=noise_mat('#7A5320','#D9A450',(12,12,12),(.22,.42),.05,.004,5);BRS.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
+from scipy.interpolate import PchipInterpolator as PCH
+ZG=np.linspace(.165,.40,120);RG=PCH([.165,.20,.235,.29,.34,.40],[.036,.058,.062,.045,.032,.031])(ZG)
 def glass_():
     m=bpy.data.materials.get('gl')
     if m: return m
-    m=bpy.data.materials.new('gl');m.use_nodes=True;n,L=NT(m);n.clear();o=n.new('ShaderNodeOutputMaterial');t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.97,.95,.92,1);g=n.new('ShaderNodeEmission');g.inputs[0].default_value=(.16,.105,.055,1);w=n.new('ShaderNodeLayerWeight');w.inputs[0].default_value=.18;x=n.new('ShaderNodeMixShader');L(w.outputs['Fresnel'],x.inputs[0]);L(t.outputs[0],x.inputs[1]);L(g.outputs[0],x.inputs[2]);L(x.outputs[0],o.inputs[0]);return m
+    m=bpy.data.materials.new('gl');m.use_nodes=True;n,L=NT(m);n.clear();o=n.new('ShaderNodeOutputMaterial');t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.97,.95,.92,1);g=n.new('ShaderNodeEmission');g.inputs[0].default_value=(.16,.105,.055,1);w=n.new('ShaderNodeLayerWeight');w.inputs[0].default_value=.07;x=n.new('ShaderNodeMixShader');L(w.outputs['Fresnel'],x.inputs[0]);L(t.outputs[0],x.inputs[1]);L(g.outputs[0],x.inputs[2]);L(x.outputs[0],o.inputs[0]);return m
 def oil(at,s=1.):
-    rev([(0,0),(.075,0),(.078,.012),(.05,.03),(.045,.05),(.075,.075),(.08,.11),(.055,.135),(.03,.142),(.032,.16),(.045,.165)],BRS,40,at);g=glass_();o=rev([(.036,.165),(.058,.20),(.062,.235),(.045,.29),(.032,.34),(.031,.40)],g,40,at);o.visible_shadow=False
+    rev([(0,0),(.075,0),(.078,.012),(.05,.03),(.045,.05),(.075,.075),(.08,.11),(.055,.135),(.03,.142),(.032,.16),(.045,.165)],BRS,40,at);g=glass_();o=rev([(float(np.interp(z,ZG,RG)),float(z)) for z in np.linspace(.165,.40,26)],g,40,at);o.visible_shadow=False
 def flame(s=1.):
     m=bpy.data.materials.new('fl');m.use_nodes=True;n,L=NT(m);n.clear();o=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');tr=n.new('ShaderNodeBsdfTransparent');mx=n.new('ShaderNodeMixShader');lw=n.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.42;tc=n.new('ShaderNodeTexCoord');sp=n.new('ShaderNodeSeparateXYZ');L(tc.outputs['Object'],sp.inputs[0]);cr=n.new('ShaderNodeValToRGB');L(sp.outputs[2],cr.inputs[0]);r=cr.color_ramp;r.elements[0].position=0;r.elements[0].color=(.10,.22,1,1);r.elements[1].position=1;r.elements[1].color=(1,.42,.06,1);q=r.elements.new(.16);q.color=(1,.50,.12,1);q=r.elements.new(.5);q.color=(1,.80,.36,1)
     st=n.new('ShaderNodeMapRange');st.inputs[1].default_value=0;st.inputs[2].default_value=.45;st.inputs[3].default_value=.35;st.inputs[4].default_value=9;L(sp.outputs[2],st.inputs[0]);L(cr.outputs[0],e.inputs[0]);L(st.outputs[0],e.inputs[1]);L(lw.outputs['Facing'],mx.inputs[0]);L(e.outputs[0],mx.inputs[1]);L(tr.outputs[0],mx.inputs[2]);L(mx.outputs[0],o.inputs[0]);m.cycles.emission_sampling='NONE'
@@ -205,7 +207,7 @@ def scene(t):
 def frames(): return [f for f in range(FR) if keyf(f)]
 STEP=3
 def keyf(f):
-    n,a,b=shot(f/30);k=math.ceil(a*30-1e-6);z=min(FR,math.ceil(b*30-1e-6))-1;return (f-k)%STEP==0 or f>=z
+    n,a,b=shot(f/30);k=math.ceil(a*30-1e-6);z=min(FR,math.ceil(b*30-1e-6))-1;return n=='candle' or (f-k)%STEP==0 or f>=z
 if __name__=='__main__':
     O=sys.argv[1];os.makedirs(O,exist_ok=True);m=sys.argv[2]
     if m.startswith('t='): F=[round(float(x)*30) for x in m[2:].split(',')]

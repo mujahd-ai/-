@@ -3,7 +3,7 @@ C_=Set('candle')
 box((0,1.2,-.04),(3,1.8,.04),WDH,.004);box((0,3.4,1),(4,.05,2),PLAS,0)
 LMP=[(-.13+.17*(i%2)+.035*i,.27*i,0) for i in range(6)];LFL=[];LPT=[]
 for i,p in enumerate(LMP): oil(p,1);f=flame(.055);f.location=(p[0],p[1],.17);LFL.append(f);q=light('POINT',(p[0],p[1],.25),None,(1,.56,.22),.03);LPT.append(q)
-TP=Grp();TP.add(tube([(0,0,0),(.30,-.55,.34)],.0035,mat('#C9A36A',.8,0,.2,80),8));TFL=flame(.032);TPL=light('POINT',(0,0,0),None,(1,.56,.22),.02)
+TP=Grp();TP.add(tube([(0,0,0),(.66,-1.0,.72)],.0035,mat('#C9A36A',.8,0,.2,80),8));TFL=flame(.032);TPL=light('POINT',(0,0,0),None,(1,.56,.22),.02)
 CF=light('AREA',(-1,-1.5,1.6),(0,.2,.1),(.5,.65,1),1.4)
 C_.done()
 def s_candle(t,u,a,b):
