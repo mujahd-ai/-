@@ -109,7 +109,7 @@ TBL=rev([(.0,.36),(.26,.36),(.27,.35),(.27,.335),(.24,.32),(.03,.30),(.025,.05),
 def glass_():
     m=bpy.data.materials.get('gl')
     if m: return m
-    m=bpy.data.materials.new('gl');m.use_nodes=True;n,L=NT(m);n.clear();o=n.new('ShaderNodeOutputMaterial');t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.97,.95,.92,1);g=n.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.06;w=n.new('ShaderNodeLayerWeight');w.inputs[0].default_value=.18;x=n.new('ShaderNodeMixShader');L(w.outputs['Fresnel'],x.inputs[0]);L(t.outputs[0],x.inputs[1]);L(g.outputs[0],x.inputs[2]);L(x.outputs[0],o.inputs[0]);return m
+    m=bpy.data.materials.new('gl');m.use_nodes=True;n,L=NT(m);n.clear();o=n.new('ShaderNodeOutputMaterial');t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.97,.95,.92,1);g=n.new('ShaderNodeEmission');g.inputs[0].default_value=(.16,.105,.055,1);w=n.new('ShaderNodeLayerWeight');w.inputs[0].default_value=.18;x=n.new('ShaderNodeMixShader');L(w.outputs['Fresnel'],x.inputs[0]);L(t.outputs[0],x.inputs[1]);L(g.outputs[0],x.inputs[2]);L(x.outputs[0],o.inputs[0]);return m
 def oil(at,s=1.):
     rev([(0,0),(.075,0),(.078,.012),(.05,.03),(.045,.05),(.075,.075),(.08,.11),(.055,.135),(.03,.142),(.032,.16),(.045,.165)],BRS,40,at);g=glass_();o=rev([(.036,.165),(.058,.20),(.062,.235),(.045,.29),(.032,.34),(.031,.40)],g,40,at);o.visible_shadow=False
 def flame(s=1.):
