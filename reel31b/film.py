@@ -350,7 +350,7 @@ def scene(t):
         if vf: a=L1g.matrix_world.translation if 0 else Vector((.36-.445,-1.22,.40));b=Vector((-.50+.245,-1.22,.14));v=io(pr(t,7.2,8.1));FL.location=arc(a+Vector((0,-.03,0)),b+Vector((0,-.03,0)),v,.22);z=min(1,pr(t,7.15,7.35)*1.0);FL.scale=(1.3*z,1,1.3*z*(1+.1*sin(t*20)))
     # ---- scene 2
     if live[2]:
-        glow(PS,.35+.2*sin(t*3));PH2.energy=1.3;PB.location.x=.0;rg=math.exp(-((t-10.0)/.28)**2)+math.exp(-((t-11.6)/.25)**2);PH.rotation_euler=(0,.055*rg*sin(t*46),0);PH.location.z+=.07*rg*abs(sin(t*14))
+        glow(PS,.35+.2*sin(t*3));PH2.energy=1.3;PB.location.x=.0;rg=math.exp(-((t-10.0)/.28)**2)+math.exp(-((t-11.6)/.25)**2);PH.rotation_euler=(al[3],.055*rg*sin(t*46),0);PH.location.z+=.07*rg*abs(sin(t*14))
         for i,(x,d,h,m) in enumerate(HS): T0=10.72+.17*i;glow(m,1.35*eo(pr(t,T0,T0+.25))*fl(i));H2[i].scale=(lambda q:(1-.6*q,1,1+q))(.16*sin((t-T0)*16)*math.exp(-(t-T0)*5) if T0<t<T0+1.4 else 0) if t>T0 else H2[i].scale
         for q,(e,a) in enumerate((W2A,W2B)):
             v=back(pr(t,12.75+.15*q,13.3+.15*q))
