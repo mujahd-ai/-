@@ -218,7 +218,7 @@ w3=onwall(3);rim(w3);[cut(star(-.95+1.9*rnd(i+5),.2+2.6*rnd(i+90),.010+.013*rnd(
 GT=[] # five gates
 OPEN=[17.55,19.45,21.85,23.15,25.65]
 for i,(d,w,h,c1,c2) in enumerate([(1.02,1.16,1.52,'#1E3C8C','#F6E8CB'),(.84,.98,1.38,'#1C5C9A','#F2B33D'),(.66,.82,1.24,'#167E8C','#F6E8CB'),(.48,.67,1.11,'#1D7C5A','#F2B33D'),(.30,.53,.99,'#C4662F','#F6E8CB')]):
-    e=stand(3,0,d);A=arch(w,h);O_=arch(min(w+.62,W-.08),h+.42) if i else rect(-HW+.03,0,HW-.03,h+.17).buffer(-.02).buffer(.02);cut(O_.difference(A),c1,e);cut(A.buffer(.030).difference(A).intersection(rect(-2,0,2,3)),c2,e,-.014);cut(O_.buffer(-.03).difference(O_.buffer(-.042)).difference(A.buffer(.05)),c2,e,-.012)
+    e=stand(3,0,d);A=arch(w,h);O_=arch(min(w+.62,W-.08),min(h+.42,1.63)) if i else rect(-HW+.03,0,HW-.03,h+.17).buffer(-.02).buffer(.02);cut(O_.difference(A),c1,e);cut(A.buffer(.030).difference(A).intersection(rect(-2,0,2,3)),c2,e,-.014);cut(O_.buffer(-.03).difference(O_.buffer(-.042)).difference(A.buffer(.05)),c2,e,-.012)
     if i==0: [cut(star8(x,z,.075).difference(star8(x,z,.045)),GOLD,e,-.012) for x in(-.84,.84) for z in(1.22,.98+.0,.62,.34)];[cut(star(x,z,.04,8,.5),CREAM,e,-.020) for x in(-.84,.84) for z in(1.22,.98,.62,.34)]
     dr=[]
     for q in(-1,1):
@@ -269,6 +269,17 @@ ALL=[[] for _ in range(6)]
 for s in range(6): ALL[s]=[q for (k,_,_,e) in EL if k==s for q in tree(e)]
 DEC=[[q for e in WD_[s]+FD_[s] for q in tree(e)] for s in range(6)];PG=[[q for q in e.children if q.type=='MESH'] for e in SH]
 nW=[sum(len(tree(e)) for e in WD_[s]) for s in range(6)]
+def topz(o): return max((o.matrix_world@Vector(q)).z for q in o.bound_box)
+bpy.context.view_layer.update()
+ETOP={id(e):max(topz(q) for q in tree(e) if q.type=='MESH')-e.matrix_world.translation.z+.12 for _,_,_,e in EL}
+DTOP=[[(q,topz(q)) for q in DEC[s][:nW[s]] if q.type=='MESH'] for s in range(6)]
+def behind(s,al,cp):
+    """while a page is turning, whatever the page still covers stays out of the picture (its thick parts would poke through the paper)"""
+    a=al[s];ey,ez=-H*sin(a),H*cos(a);k=(ez-cp.z)/(ey-cp.y);see=lambda y:ez+k*(y-ey)
+    for z,x,d,e in EL:
+        if z==s and d*cos(a)+ETOP[id(e)]<see(-d*sin(a))-.04: vis(tree(e),False)
+    for q,z in DTOP[s]:
+        if z<see(0)-.04: q.hide_render=True
 def dressing(e): return [q for q in tree(e)]
 def vis(L,v):
     for q in L:
@@ -359,6 +370,8 @@ def scene(t):
     for a,b in zip(KF,KF[1:]):
         if a[0]<=t<b[0]: u=io((t-a[0])/(b[0]-a[0]));p=Vector(a[1]).lerp(Vector(b[1]),u);e=Vector(a[2]).lerp(Vector(b[2]),u)
     cam(p+Vector((.05*sin(t*.55),0,.02*sin(t*.8))),e,LENS)
+    for s in range(6):
+        if live[s] and .0<=al[s]<1.45: behind(s,al,CAM.location)
 LENS=66
 def frames(): return list(range(FR))
 if __name__=='__main__':
