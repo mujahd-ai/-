@@ -82,11 +82,11 @@ for j in range(ny):
 RUG=mesh(V,F,img_mat(rugimg(),.95,.5,.3),True);uv=RUG.data.uv_layers.new();uv.data.foreach_set('uv',np.array([UV[l.vertex_index] for l in RUG.data.loops],'f').ravel());RUG.modifiers.new('s','SOLIDIFY').thickness=.012
 FRI=mat('#CDB58C',.95,0,0);[tube([(-.415+.83*i/70,e,.012),(-.415+.83*i/70+.008*(rnd(i)-.5),e+s*.03,.008),(-.415+.83*i/70+.02*(rnd(i+9)-.5),e+s*.06,.004)],.0022,FRI,4) for i in range(71) for e,s in((-.72,-1),(.60,1))]
 # man: upper body from the sculpt, the seated robe is lofted with folds
-CL=noise_mat('#C9C2B4','#E9E3D6',(16,16,16),(.8,.95),.12,.006,5,sheen=.25);GH=noise_mat('#D9D3C6','#F2EEE4',(30,30,30),(.8,.95),.15,.004,4,sheen=.3);SK=mat('#9C6A48',.55,0,.05,60);SK.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=.15;SK.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(.02,.008,.004);BR=mat('#17100C',.9,0,.5,120)
+CL=noise_mat('#DDD6C9','#E9E3D6',(9,9,30),(.8,.95),.12,.006,5,sheen=.25);GH=noise_mat('#E6E0D4','#F2EEE4',(30,30,30),(.8,.95),.15,.004,4,sheen=.3);SK=mat('#9C6A48',.55,0,.05,60);SK.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=.15;SK.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(.02,.008,.004);BR=mat('#17100C',.9,0,.5,120)
 MM=dict(robe=CL,sleeve=CL,collar=CL,shoe=BR,skin=SK,beard=BR,ghutra=GH,agal=mat('#0C0B0A',.7,0,.3,90),kufi=CL)
 class Seated:
     def __init__(s,at,rz,kind='ghutra',hip=.33):
-        b=s.b=Body(kind,MM);keep=~((b.V[b.F][:,:,1].max(1)<.93));b.F=b.F[keep];b.M=b.M[keep];s.me=b.mesh();s.o=link(bpy.data.objects.new('man',s.me));s.o.location=at;s.o.rotation_euler=(0,0,rz);s.hip=hip-.98
+        b=s.b=Body(kind,MM);keep=~((b.V[b.F][:,:,1].max(1)<.93))|(np.abs(b.V[b.F][:,:,0]).min(1)>.36);b.F=b.F[keep];b.M=b.M[keep];s.me=b.mesh();s.o=link(bpy.data.objects.new('man',s.me));s.o.location=at;s.o.rotation_euler=(0,0,rz);s.hip=hip-.98
         V=[];F=[];n=160;m=34
         for k in range(m+1):
             v=k/m
@@ -198,7 +198,7 @@ def scene(t):
     if n=='glass': room(t,0,.95,.35,1.15,1,.10);en(RS,95);en(FL_,9);en(LL,13);cam((.62-.08*u,4.25-.60*u,1.36),(-.04,.1,1.16),60,2.8,(0,.1,1.),t)
     if n=='back': m=io(pr(t,3.2,4.7));room(t,0,lerp(.95,.25,m),lerp(.25,1.5,m),.8,1,lerp(.12,-.25,m));cam((-.55+.16*u,-3.2+.35*u,1.12),(-.02,1.2,1.12),36,4,(0,0,.9),t)
     if n=='side': room(t,0,.4,1.0,1.1,1,.05);cam((-2.05,.15+.3*u,.86),(.05,-.02+.05*u,.84),42,2.4,(0,-.1,.9),t)
-    if n=='hands': room(t,0,.35,1.1,1.1,1,.0);cam((.10,.42-.10*u,3.05+.12*u),(.03,.06-.02*u,.4),33,0,None,t);CAM.rotation_euler.rotate_axis('Z',.10-.14*u)
+    if n=='hands': room(t,0,.35,1.1,1.1,1,.0);en(ML,170);cam((.10,.42-.10*u,3.05+.12*u),(.03,.06-.02*u,.4),33,0,None,t);CAM.rotation_euler.rotate_axis('Z',.10-.14*u)
     if n=='sky': room(t,0,lerp(.35,.0,u),1.4,.7,1,-.25);cam((.02,-2.7+1.5*e,1.05+.35*e),(0,2.2,1.2+1.6*e),40,0,None,t)
     if n=='dawn': d=io(pr(t,a,a+1.6));room(t,lerp(.55,1,d),.55,0,.0,1,-.12);cam((-.75+.35*u,-2.9+.35*u,1.02),(-.05,1.2,1.05),40,5,(0,0,.9),t)
     if n not in('glass','back','side','hands','sky','dawn'): globals()['s_'+use](t,u,a,b)
