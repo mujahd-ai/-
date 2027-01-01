@@ -73,7 +73,7 @@ def rugimg():
     A=arch(360,720,20);d.polygon([(W_/2+x,H_-130-y) for x,y in A],fill='#B88A45');A=arch(338,704,20);d.polygon([(W_/2+x,H_-134-y) for x,y in A],fill='#184536')
     d.line((W_/2,255,W_/2,400),fill='#C99B50',width=5);st(W_/2,430,46,'#C99B50');st(W_/2,430,24,'#5E161D')
     for x in(170,W_-170): st(x,200,32,'#C99B50');st(x,200,15,'#14352B')
-    a=np.asarray(im).astype(float);g=np.random.default_rng(1).normal(1,.10,(H_,W_,1));a=a*g*(.92+.08*np.sin(np.arange(H_)*1.6))[:,None,None];p=TMP+'/rug.png';Image.fromarray(np.clip(a,0,255).astype('u1')).save(p);return p
+    a=np.asarray(im).astype(float);g=np.random.default_rng(1).normal(1,.10,(H_,W_,1));a=a*g*(.92+.08*np.sin(np.arange(H_)*1.6))[:,None,None];p=TMP+'/rug%d.png'%os.getpid();Image.fromarray(np.clip(a,0,255).astype('u1')).save(p);return p
 nx,ny=30,46;V=[];F=[];UV=[]
 for j in range(ny+1):
     for i in range(nx+1): u,v=i/nx,j/ny;V.append((-.42+.84*u,-.72+1.32*v,.016+.004*sin(u*9+v*5)*sin(v*7)));UV.append((u,v))
