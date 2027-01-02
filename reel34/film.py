@@ -92,7 +92,7 @@ def dust(n,t,kind):
 def labels(n,t):
     """names that follow their people: (x,y,z,text,sub,colour,from,to)"""
     L=[];a=L.append
-    if n in('hook','bend'): a((CEN(t)-GAPR(t)/2-2.6,2.2 if n=='hook' else 5,1.2,'الروم','','r',.9,3.5));a((3.0,-1.2 if n=='hook' else 6.0,1.1,'المسلمون','','s',1.2,3.5))
+    if n in('hook','bend'): a((CEN(t)-GAPR(t)/2-2.6,2.2 if n=='hook' else 5,1.2,'الروم','','r',.9,3.5));a((3.0 if n=='hook' else CEN(t)+float(bulge(np.array([6.]),t)[0])+1.9,-1.2 if n=='hook' else 6.0,.9,'المسلمون','','s',1.2,3.5))
     if n=='women': a((14.3,-7.1,1.05,'نساء المسلمين','','s',6.9,11.2))
     if n=='behind': a((8.6,.3,1.75,'خالد بن الوليد','رضي الله عنه','g',15.0,18.6))
     if n=='gather': [a((*CITY[k],1.25,s,'','s' if k!='yar' else 'g',b,27.6)) for k,s,b in(('homs','حمص',23.3),('dam','دمشق',23.3),('yar','اليرموك',25.4))]
